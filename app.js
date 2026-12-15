@@ -262,7 +262,7 @@ function logTab() {
 function mealCards(d) {
   if (!d.meals.length) return '<p class="empty">nothing yet. snap your first meal!</p>';
   return `<div class="mcards">${d.meals.map((m, i) => { const col = m.score >= 70 ? '#30A46C' : m.score >= 45 ? '#E5A00D' : '#E5484D';
-    return `<button class="mcard" onclick="viewMeal(${i})">${m.photo ? `<img src="${m.photo}" alt="">` : `<div class="mcard-em">${m.items[0]?.em || '🍽️'}</div>`}
+    return `<button class="mcard" onclick="viewMeal(${i})">${m.photo || m.pic ? `<img src="${m.photo || m.pic}" alt="">` : `<div class="mcard-em">${m.items[0]?.em || '🍽️'}</div>`}
       <span class="mscore" style="background:${col}">${m.score}</span><b>${m.slot}</b><small>${r0(m.kcal)} kcal</small></button>`; }).join('')}</div>`;
 }
 function exCards(d) {
@@ -352,7 +352,7 @@ function addFood(pre) {
   $('#logit', ov).onclick = () => {
     if (!picked.length) return toast('add at least one food 🍽️');
     const d = day(), T = targets(), before = totals(d), s = sum();
-    const meal = { slot, items: picked.map((f) => ({ name: f.name, em: f.em, cat: f.cat, fv: f.fv, kcal: f.kcal })), ...s, photo, at: Date.now(), planned: pre ? pre.planned : false };
+    const meal = { slot, items: picked.map((f) => ({ name: f.name, em: f.em, cat: f.cat, fv: f.fv, kcal: f.kcal })), ...s, photo, pic: picked.find((f) => f.pic)?.pic || null, at: Date.now(), planned: pre ? pre.planned : false };
     meal.score = scoreMeal(meal, before, T);
     d.meals.push(meal);
     for (const f of picked) S.favs[f.name] = (S.favs[f.name] || 0) + 1;
@@ -388,7 +388,7 @@ function reveal(meal, pts, capped, idx) {
     ['🧂', 'salt', r1(meal.salt), 'g', meal.salt <= 1.2], ['🥦', 'fruit & veg', r1(meal.fv), '', meal.fv >= 1], ['🍗', 'protein', r0(meal.p), 'g', meal.p >= 12]]
     .map(([e, n, v, u, ok]) => `<div class="trk ${ok ? 'ok' : 'warn'}"><span>${e}</span><b>${v}<small>${u}</small></b><small>${n}</small></div>`).join('');
   const ov = sheet(`<div class="result">
-    <div class="mhero">${meal.photo ? `<img class="hero-img" src="${meal.photo}" alt="">` : `<div class="hero-em">${meal.items.map((i) => i.em).slice(0, 3).join('')}</div>`}
+    <div class="mhero">${meal.photo || meal.pic ? `<img class="hero-img" src="${meal.photo || meal.pic}" alt="">` : `<div class="hero-em">${meal.items.map((i) => i.em).slice(0, 3).join('')}</div>`}
       <div class="score-ring" style="--p:0;--c:${col}"><b id="sc">0</b><small>${word}</small></div></div>
     <h2>${esc(meal.items.map((i) => i.name).join(' + '))}</h2>
     <div class="kcal-big"><b>${r0(meal.kcal)}</b> kcal <small>· ${meal.slot}</small></div>
@@ -614,9 +614,10 @@ function planView(el) {
   const isToday = D.key === todayKey();
   el.innerHTML = `<div class="days">${P.days.map((d, i) => `<button class="${i === planDay ? 'on' : ''}" data-d="${i}">${d.key === todayKey() ? 'today' : new Date(d.key + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' })}</button>`).join('')}</div>
     <div class="card"><h3>🍽️ ${isToday ? 'today' : new Date(D.key + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })} <span class="r">${dayTot.kcal} kcal · ${dayTot.p} g protein</span></h3>
-      ${D.meals.map((m, i) => { const r = R(m.name); return `<div class="meal${m.ate ? ' ate' : ''}"><div class="em">${r.em}</div><div><b>${m.slot}: ${r.name}</b>
-        <span class="m">${r.kcal} kcal · P ${r.p} · C ${r.c} · F ${r.f} · ${r.mins} min</span>
-        <div class="acts"><button class="btn small" data-r="${i}">recipe</button><button class="btn small" data-sw="${i}">🔄 swap</button>${isToday ? `<button class="btn small ${m.ate ? '' : 'go'}" data-ate="${i}" ${m.ate ? 'disabled' : ''}>${m.ate ? '✓ eaten' : 'I ate it +20'}</button>` : ''}</div></div></div>`; }).join('')}</div>
+      <div class="pcards">${D.meals.map((m, i) => { const r = R(m.name); return `<div class="pcard${m.ate ? ' ate' : ''}">
+        <button class="pimg" data-r="${i}"><img src="${mealPic(r.name)}" alt="${esc(r.name)}" loading="lazy"><span class="slot">${m.slot}</span><span class="pmins">⏱️ ${r.mins} min</span>${m.ate ? '<span class="eaten">✓ eaten</span>' : ''}</button>
+        <div class="pbody"><b>${r.name}</b><div class="pmac"><span class="k">${r.kcal} kcal</span><span class="mp">P ${r.p}g</span><span class="mc">C ${r.c}g</span><span class="mf">F ${r.f}g</span></div>
+        <div class="pacts"><button class="btn small" data-sw="${i}">🔄 swap</button>${isToday && !m.ate ? `<button class="btn small go" data-ate="${i}">I ate it +20</button>` : `<button class="btn small" data-r="${i}">recipe</button>`}</div></div></div>`; }).join('')}</div></div>
     <div class="card"><h3>🛒 shopping list <span class="r">for the week</span></h3>${shopList().map(([item, qty], i) => `<label class="shop-item${S.shopTicks[item] ? ' got' : ''}"><input type="checkbox" data-t="${esc(item)}" ${S.shopTicks[item] ? 'checked' : ''}>${esc(item)} <span class="mute" style="margin-left:auto">${qty}</span></label>`).join('')}</div>
     <button class="btn" id="newp">🤖 make a new plan</button>`;
   el.addEventListener('click', (e) => {
@@ -626,19 +627,21 @@ function planView(el) {
     if (b.dataset.sw) { const m = D.meals[+b.dataset.sw], others = RECIPES.filter((r) => r.slot === m.slot && r.name !== m.name && (!S.profile.diet.includes('veggie') || r.tags.includes('veggie')));
       if (others.length) { m.name = others[Math.floor(Math.random() * others.length)].name; save(); sfx('tap'); show(); } }
     if (b.dataset.ate) { const m = D.meals[+b.dataset.ate], r = R(m.name); m.ate = true; save();
-      const f = { name: r.name, em: r.em, cat: 'meal', kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib, sug: r.sug, salt: r.salt, fv: r.fv, serving: '1' };
+      const f = { name: r.name, em: r.em, pic: mealPic(r.name), cat: 'meal', kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib, sug: r.sug, salt: r.salt, fv: r.fv, serving: '1' };
       addFood(Object.assign([f], { planned: true })); }
   });
   el.addEventListener('change', (e) => { if (e.target.dataset.t) { S.shopTicks[e.target.dataset.t] = e.target.checked; save(); e.target.parentElement.classList.toggle('got', e.target.checked); } });
   $('#newp', el).onclick = () => { S.plan = null; save(); show(); };
 }
+const mealPic = (n) => `img/meals/${n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}.webp?v=m1`;
 function shopList() {
   const m = new Map();
   for (const d of S.plan.days) for (const meal of d.meals) for (const [item, qty] of RECIPES.find((r) => r.name === meal.name).ing) m.set(item, m.has(item) ? m.get(item) + ' + ' + qty : qty);
   return [...m.entries()].sort();
 }
 function recipe(r) {
-  sheet(`<h2>${r.em} ${r.name}</h2><p class="mute" style="text-align:center">${r.mins} min · ${r.kcal} kcal · protein ${r.p} g · carbs ${r.c} g · fat ${r.f} g · fibre ${r.fib} g</p>
+  sheet(`<div class="rhero"><img src="${mealPic(r.name)}" alt=""></div><h2>${r.name}</h2>
+    <div class="pmac big"><span class="k">${r.kcal} kcal</span><span class="mp">protein ${r.p}g</span><span class="mc">carbs ${r.c}g</span><span class="mf">fat ${r.f}g</span><span>⏱️ ${r.mins} min</span><span>🌾 fibre ${r.fib}g</span></div>
     <div class="card"><h3>🧺 you need</h3>${r.ing.map(([i, q]) => `<div class="shop-item">• ${i}<span class="mute" style="margin-left:auto">${q}</span></div>`).join('')}</div>
     <div class="card"><h3>👩‍🍳 steps</h3>${r.steps.map((s, i) => `<p style="margin:6px 0;font-weight:600"><b>${i + 1}.</b> ${s}</p>`).join('')}</div>`);
 }

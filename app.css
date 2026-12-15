@@ -288,3 +288,20 @@ img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.
 .exres { background: var(--cream); border: 2px solid #1C2024; border-radius: 26px; width: 88%; padding: 20px 16px; text-align: center; animation: pop .45s cubic-bezier(.2, 1.5, .4, 1); }
 .exres > img { width: 110px; } .exbig b { font: 700 80px/1 Fredoka; color: var(--green); } .exbig small { font: 700 22px Fredoka; color: var(--mute); margin-left: 4px; }
 .exres h2 { font-size: 20px; margin: 4px 0 12px; }
+/* meal plan photo cards (2026-12-15, BitePal-style) */
+.pcards { display: flex; flex-direction: column; gap: 14px; }
+.pcard { border: 1.5px solid var(--ink); border-radius: 22px; overflow: hidden; background: var(--card); box-shadow: 0 4px 0 var(--glow); }
+.pcard.ate { opacity: .75; }
+.pimg { position: relative; display: block; width: 100%; padding: 0; border: 0; border-bottom: 1.5px solid var(--ink); background: #F6EFE3; }
+.pimg img { display: block; width: 100%; height: 190px; object-fit: cover; }
+.pimg .slot, .pimg .pmins, .pimg .eaten { position: absolute; top: 10px; font: 700 13px Fredoka; padding: 4px 10px; border-radius: 99px; border: 1.5px solid #1C2024; color: #1C2024; }
+.pimg .slot { left: 10px; background: var(--gold); text-transform: capitalize; } .pimg .pmins { right: 10px; background: #fff; }
+.pimg .eaten { left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); background: var(--green); color: #fff; font-size: 20px; padding: 6px 16px; }
+.pbody { padding: 10px 12px 12px; } .pbody > b { font: 700 18px Fredoka; display: block; margin-bottom: 6px; }
+.pmac { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pmac span { font: 600 12px Fredoka; padding: 3px 9px; border-radius: 99px; border: 1.5px solid var(--ink); }
+.pmac .k { background: var(--gold); color: #1C2024; } .pmac .mp { background: #F9C6BE; color: #6B1F14; } .pmac .mc { background: #FBE7A6; color: #6B4A00; } .pmac .mf { background: #C9DCF7; color: #143A6B; }
+.pmac.big { justify-content: center; margin-bottom: 14px; } .pmac.big span { font-size: 14px; padding: 5px 12px; }
+.pacts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.rhero { margin: -18px -16px 10px; } .rhero img { display: block; width: 100%; height: 240px; object-fit: cover; border-bottom: 2px solid var(--ink); }
+.sheet:has(.rhero) { padding-top: 18px; }
