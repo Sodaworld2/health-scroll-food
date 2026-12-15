@@ -180,3 +180,14 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 .spacer { flex: 1; }
 .pro { font: 800 10px Inter; background: var(--purple); color: #fff; border-radius: 6px; padding: 2px 6px; vertical-align: middle; }
 .empty { text-align: center; padding: 10px; color: var(--mute); font-weight: 600; }
+
+/* Capi icon pictures (2026-12-15) */
+img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.25em; display: inline-block; }
+#tabs button span img { width: 30px; height: 30px; object-fit: contain; display: block; }
+#plus b { background: none; border: 0; box-shadow: none; }
+#plus b img { width: 70px; height: 70px; filter: drop-shadow(0 3px 0 var(--glow)); }
+.check .ic:has(img) { border: 0; }
+.check .ic img.emo { width: 28px; height: 28px; }
+.qbtn span img.emo, .snap span img.emo { width: 1.3em; height: 1.3em; }
+.top .gear img.emo { width: 30px; height: 30px; }
+.pill img.emo { width: 20px; height: 20px; }

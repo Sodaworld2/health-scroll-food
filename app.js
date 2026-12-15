@@ -41,7 +41,7 @@ function coinFly(from, n = 6) {
   const app = $('#app').getBoundingClientRect(), to = ($('.pill.coins') || $('#tabs')).getBoundingClientRect();
   const f = from ? from.getBoundingClientRect() : { left: app.width / 2, top: app.height / 2, width: 0, height: 0 };
   for (let i = 0; i < n; i++) {
-    const c = document.createElement('img'); c.src = 'img/coin.webp'; c.className = 'coin-fly';
+    const c = document.createElement('img'); c.src = 'img/ic/coin.webp'; c.className = 'coin-fly';
     c.style.left = f.left - app.left + f.width / 2 + (Math.random() - .5) * 60 + 'px'; c.style.top = f.top - app.top + f.height / 2 + (Math.random() - .5) * 40 + 'px';
     $('#app').appendChild(c);
     setTimeout(() => { c.style.transform = `translate(${to.left - app.left - parseFloat(c.style.left) + 10}px, ${to.top - app.top - parseFloat(c.style.top)}px) scale(.6)`; c.style.opacity = '.2'; }, 40 + i * 70);
@@ -55,7 +55,7 @@ function earn(n, why, from) {
   if (n <= 0) return;
   const before = levelOf(S.xp);
   S.coins += n; S.xp += n; save();
-  setTimeout(() => { const c = $('.pill.coins'); if (c) c.innerHTML = `<img src="img/coin.webp" alt="">${S.coins.toLocaleString()}`; const l = $$('.top .pill')[2]; if (l) l.textContent = `⭐ lv ${levelOf(S.xp)}`; }, 900);
+  setTimeout(() => { const c = $('.pill.coins'); if (c) c.innerHTML = `<img src="img/ic/coin.webp" alt="">${S.coins.toLocaleString()}`; const l = $$('.top .pill')[2]; if (l) l.innerHTML = `${emo('⭐')} lv ${levelOf(S.xp)}`; }, 900);
   coinFly(from, Math.min(10, 3 + Math.floor(n / 15)));
   if (why) toast(`+${n} coins · ${why}`);
   const after = levelOf(S.xp);
@@ -93,7 +93,7 @@ function checklist(k = todayKey()) {
   const exMins = d.ex.reduce((a, e) => a + e.mins, 0);
   const rng = (v, g) => (inRange(v, g) ? 1 : v > g * 1.2 ? Math.max(.3, 1 - (v / g - 1.2)) : frac(v, g * .85));
   const items = [
-    ['p', '💪', 'protein', `${r0(t.p)} / ${T.p} g`, rng(t.p, T.p)],
+    ['p', '🍗', 'protein', `${r0(t.p)} / ${T.p} g`, rng(t.p, T.p)],
     ['c', '🍚', 'carbs', `${r0(t.c)} / ${T.c} g`, rng(t.c, T.c)],
     ['f', '🥑', 'fats', `${r0(t.f)} / ${T.f} g`, rng(t.f, T.f)],
     ['kcal', '⚡', minor() ? 'energy (eat enough!)' : 'calories', `${r0(t.kcal)} / ${T.kcal}`, rng(t.kcal, T.kcal)],
@@ -205,7 +205,7 @@ function show(t = tab) {
   ({ home, log: logTab, rewards, plans })[t]();
   v.scrollTop = 0;
 }
-const topBar = () => `<div class="top"><span class="pill">🔥 ${S.streak}</span><span class="pill coins"><img src="img/coin.webp" alt="">${S.coins.toLocaleString()}</span>
+const topBar = () => `<div class="top"><span class="pill">🔥 ${S.streak}</span><span class="pill coins"><img src="img/ic/coin.webp" alt="">${S.coins.toLocaleString()}</span>
   <span class="pill">⭐ lv ${levelOf(S.xp)}</span><button class="gear" aria-label="settings" onclick="settings()">⚙️</button></div>`;
 function ring(fr, size, stroke, col, track = 'rgba(255,255,255,.25)') {
   const r = (size - stroke) / 2, C = 2 * Math.PI * r;
@@ -394,17 +394,17 @@ function rewards() {
     <div class="card"><h3>🏷️ store discounts <span class="r">sample deals</span></h3>
       ${DEALS.map((d) => { const locked = d.lv > lv || (d.age && S.profile.age < d.age), have = S.codes.find((c) => c.id === d.id);
         return `<div class="deal"><div class="logo" style="background:${d.bg}">${d.logo}</div><div><b>${d.what}</b><span>${d.shop} · ${d.kind}${locked ? ` · 🔒 level ${d.lv}` : ''}</span></div>
-          ${have ? `<button class="btn small go" onclick="showCode('${d.id}')">code</button>` : `<button class="btn small" ${locked ? 'disabled' : ''} onclick="buyDeal('${d.id}')"><img src="img/coin.webp" style="width:14px;vertical-align:-2px"> ${d.cost.toLocaleString()}</button>`}</div>`; }).join('')}
+          ${have ? `<button class="btn small go" onclick="showCode('${d.id}')">code</button>` : `<button class="btn small" ${locked ? 'disabled' : ''} onclick="buyDeal('${d.id}')"><img src="img/ic/coin.webp" style="width:14px;vertical-align:-2px"> ${d.cost.toLocaleString()}</button>`}</div>`; }).join('')}
       <p class="mute" style="margin:8px 0 0">needs a 3-day streak to unlock a deal. these shops are examples until real partner deals are signed</p></div>
-    <div class="card" style="text-align:center"><h3>🎁 mystery boxes <span class="r">${S.boxes} ready</span></h3>
-      <div class="box" style="${S.boxes ? '' : 'animation:none;filter:grayscale(1);opacity:.5'}">🎁</div>
+    <div class="card" style="text-align:center"><h3>❓ mystery boxes <span class="r">${S.boxes} ready</span></h3>
+      <div class="box" style="${S.boxes ? '' : 'animation:none;filter:grayscale(1);opacity:.5'}"><img src="img/ic/box.webp" alt="mystery box" style="width:110px;height:110px"></div>
       <div class="grid2"><button class="btn gold" ${S.boxes ? '' : 'disabled'} onclick="openBox()">open a box</button><button class="btn" onclick="buyBox()">buy · 300 🪙</button></div>
       <p class="mute">a perfect day gives you one free</p></div>
     <div class="card"><h3>👕 capi's outfits</h3><div class="grid3">
       <div class="tile${!S.outfit ? ' r-edge4' : ''}" onclick="wear(null)"><img src="img/${['default', 'runner', 'bodybuilder'][S.stage]}.webp" alt=""><div>${STAGES[S.stage]}</div><span class="mute">${!S.outfit ? 'wearing' : 'tap to wear'}</span></div>
       ${OUTFITS.map(([id, name, rar, price, theme]) => { const own = S.owned.includes(id), lockLv = 1 + rar * 2, locked = !own && lv < lockLv;
         return `<div class="tile r-edge${rar}${locked ? ' lock' : ''}" onclick="${own ? `wear('${id}')` : locked ? `toast('reach level ${lockLv} to unlock')` : `buyOutfit('${id}')`}">${own ? '<span class="own">✓</span>' : ''}<span class="rar r${rar}">${RARITY[rar]}</span><img src="img/${id}.webp" alt="">
-          <div>${name}</div>${own ? `<span class="mute">${S.outfit === id ? 'wearing' : 'tap to wear'}</span>` : `<span class="price">${locked ? `🔒 lv ${lockLv}` : `<img src="img/coin.webp">${price}`}</span>`}</div>`; }).join('')}</div></div>
+          <div>${name}</div>${own ? `<span class="mute">${S.outfit === id ? 'wearing' : 'tap to wear'}</span>` : `<span class="price">${locked ? `🔒 lv ${lockLv}` : `<img src="img/ic/coin.webp">${price}`}</span>`}</div>`; }).join('')}</div></div>
     <div class="card"><h3>🏅 badges <span class="r">${S.badges.length}/${BADGES.length}</span></h3><div class="badges">
       ${BADGES.map(([id, em, name, how, , secret]) => { const got = S.badges.includes(id); return `<div class="badge${got ? '' : ' no'}" onclick="toast('${got ? name + ' ✓' : secret ? 'secret badge: keep exploring 👀' : how}')"><span>${got || !secret ? em : '❓'}</span>${got || !secret ? name : 'secret'}</div>`; }).join('')}</div></div>`;
 }
@@ -418,7 +418,7 @@ function buyDeal(id) {
 function showCode(id) {
   const d = DEALS.find((x) => x.id === id), c = S.codes.find((x) => x.id === id);
   const ov = sheet(`<h2>${d.logo} ${d.what}</h2><p class="mute" style="text-align:center">${d.shop} · SAMPLE code (not a real shop yet)</p>
-    <div class="code">${c.code}</div><div class="grid2"><button class="btn go" id="cp">copy code</button><button class="btn" onclick="toast('the real app opens the shop here')">open shop ↗</button></div>
+    <img src="img/ic/ticket.webp" alt="" style="display:block;width:84px;height:84px;margin:6px auto -4px"><div class="code">${c.code}</div><div class="grid2"><button class="btn go" id="cp">copy code</button><button class="btn" onclick="toast('the real app opens the shop here')">open shop ↗</button></div>
     <p class="mute" style="text-align:center;margin-top:14px">or show this in a shop:</p>${qr(c.code)}`);
   $('#cp', ov).onclick = () => { navigator.clipboard?.writeText(c.code).then(() => toast('code copied ✓'), () => toast(c.code)); };
 }
@@ -435,7 +435,7 @@ function openBox() {
   const r = Math.random(), notOwned = OUTFITS.filter((o) => !S.owned.includes(o[0]) && o[2] <= 2);
   let prize;
   if (r < .25 && notOwned.length) { const o = notOwned[Math.floor(Math.random() * notOwned.length)]; S.owned.push(o[0]); prize = [`<img src="img/${o[0]}.webp" style="width:120px">`, `${RARITY[o[2]]} outfit: ${o[1]}!`]; }
-  else { const n = [100, 150, 200, 300, 500][Math.floor(Math.random() * (r > .95 ? 5 : 4))]; S.coins += n; prize = ['<div style="font-size:70px">🪙</div>', `${n} coins!`]; }
+  else { const n = [100, 150, 200, 300, 500][Math.floor(Math.random() * (r > .95 ? 5 : 4))]; S.coins += n; prize = ['<img src="img/ic/coin.webp" alt="" style="width:96px;height:96px">', `${n} coins!`]; }
   save(); sfx('level'); confetti(70);
   const ov = sheet(`<div class="reveal">${prize[0]}<h2 style="margin:10px 0">${prize[1]}</h2><button class="btn gold" id="ok">yay!</button></div>`, 'center');
   $('#ok', ov).onclick = () => { ov.close(); show(); };
@@ -636,7 +636,7 @@ function onboard() {
       const T = targets();
       const o = sheet(`<div class="reveal"><img src="img/party.webp" alt=""><h2 style="margin:6px 0">your daily amounts</h2>
         <div class="grid2" style="text-align:left;font-weight:700;margin:10px 0">
-          <div>💪 protein ${T.p} g</div><div>🍚 carbs ${T.c} g</div><div>🥑 fat ${T.f} g</div><div>⚡ ${minor() ? 'energy' : 'calories'} ${T.kcal}</div><div>💧 water ${T.water} cups</div><div>🥦 fruit & veg 5</div></div>
+          <div>🍗 protein ${T.p} g</div><div>🍚 carbs ${T.c} g</div><div>🥑 fat ${T.f} g</div><div>⚡ ${minor() ? 'energy' : 'calories'} ${T.kcal}</div><div>💧 water ${T.water} cups</div><div>🥦 fruit & veg 5</div></div>
         <p class="mute">${minor() ? 'growing bodies need enough food: no cutting, just good amounts' : 'from your age, height, weight and activity'}. exercise days go up to refuel</p>
         <button class="btn gold" id="ok">start!</button></div>`, 'center');
       confetti(60); sfx('level');
@@ -673,7 +673,7 @@ if (DEMO) {
     score: () => { const m = mk('snack', ['banana', 'greek yoghurt']); reveal(m, r0(m.score / 2), false); },
     exercise: addExercise, reps: camReps, code: () => showCode('d2'), levelup: () => levelUp(4),
     box: () => sheet(`<div class="reveal"><img src="img/chef.webp" style="width:120px"><h2 style="margin:10px 0">uncommon outfit: chef!</h2><button class="btn gold">yay!</button></div>`, 'center'),
-    perfect: () => sheet(`<div class="reveal"><img src="img/party.webp" alt=""><div class="big" style="font-size:56px">💯 perfect day!</div><p class="tip">+100 coins and a mystery box 🎁</p><button class="btn gold">collect</button></div>`, 'center'),
+    perfect: () => sheet(`<div class="reveal"><img src="img/party.webp" alt=""><div class="big" style="font-size:56px">💯 perfect day!</div><p class="tip">+100 coins and a mystery box ❓</p><button class="btn gold">collect</button></div>`, 'center'),
     recipe: () => recipe(RECIPES[0]), settings }[scr] || (() => {}))();
 } else { rollover(); show('home'); }
 // reminders while the app is open (the real app sends phone notifications)
@@ -684,3 +684,26 @@ setInterval(() => {
   const msg = [8, 12, 18].includes(h) ? `${h === 8 ? 'breakfast' : h === 12 ? 'lunch' : 'dinner'} time! log it for points 🍽️` : [10, 14, 16].includes(h) && d.water < targets().water ? 'water break! 💧' : h === 20 && !d.good ? 'streak saver: a few goals left today 🔥' : null;
   if (msg) { toast(msg); if (window.Notification && Notification.permission === 'granted') try { new Notification('Health Scroll Food', { body: msg, icon: 'img/icon.png' }); } catch (e) {} }
 }, 30000);
+
+
+// ---- Capi icon pictures (2026-12-15): swap these emoji for the drawn icons everywhere on screen ----
+const EMO_IC = { '🏠': 'home', '📝': 'log', '🎁': 'rewards', '📅': 'plans', '💧': 'water', '🍗': 'protein', '🔥': 'flame',
+  '💪': 'exercise', '🏋️': 'exercise', '🏋': 'exercise', '⭐': 'level', '📈': 'progress', '⚙️': 'settings', '⚙': 'settings',
+  '📷': 'camera', '📸': 'camera', '❓': 'box', '🪙': 'coin', '🎟️': 'ticket', '🎫': 'ticket' };
+const EMO_RE = new RegExp(Object.keys(EMO_IC).sort((a, b) => b.length - a.length).join('|'), 'g');
+function emo(e) { return `<img class="emo" src="img/ic/${EMO_IC[e]}.webp" alt="">`; }
+function swapEmoji(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => {
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
+    EMO_RE.lastIndex = 0; return EMO_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+  const hits = []; while (w.nextNode()) hits.push(w.currentNode);
+  for (const n of hits) {
+    const span = document.createElement('span'); span.className = 'emo-wrap';
+    span.innerHTML = n.nodeValue.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(EMO_RE, emo);
+    n.replaceWith(...span.childNodes);
+  }
+}
+swapEmoji(document.body);
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
+  if (n.nodeType === 1) swapEmoji(n); else if (n.nodeType === 3 && n.parentNode) swapEmoji(n.parentNode); } })
+  .observe(document.body, { childList: true, subtree: true });
