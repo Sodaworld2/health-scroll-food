@@ -262,3 +262,29 @@ img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.
 .acts3.big .act { padding: 22px 4px 16px; font-size: 18px; } .acts3.big .act span img.emo { width: 56px; height: 56px; }
 .row.cats { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 8px 0 4px; padding-bottom: 4px; scrollbar-width: none; }
 .row.cats .chip { flex: none; } .row.cats .chip.on { background: var(--gold); color: #1C2024; }
+/* simpler cards (2026-12-15) */
+.act.wide { width: 100%; flex-direction: row; justify-content: center; gap: 10px; margin-top: 10px; font-size: 18px; padding: 12px; }
+.act.wide span { font-size: 24px; } .act.wide span img.emo { width: 30px; height: 30px; }
+.mcards { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.mcard { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 0 0 8px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--card); text-align: left; color: var(--ink); }
+.mcard > img, .mcard-em { width: 100%; height: 84px; object-fit: cover; display: grid; place-items: center; font-size: 40px; background: var(--soft); border-bottom: 1.5px solid var(--ink); margin-bottom: 6px; }
+.mcard-em img.emo { width: 54px; height: 54px; }
+.mcard b, .mcard small { padding: 0 9px; } .mcard b { font: 700 14px Fredoka; } .mcard small { font-size: 11px; color: var(--mute); font-weight: 600; }
+.mscore { position: absolute; top: 6px; right: 6px; min-width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; font: 700 14px Fredoka; color: #fff; border: 1.5px solid #1C2024; }
+.ecards { display: flex; flex-direction: column; gap: 8px; }
+.ecard { display: grid; grid-template-columns: 40px 1fr 30px; align-items: center; gap: 8px; padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--card); }
+.ecard .em { font-size: 28px; } .ecard .em img.emo { width: 36px; height: 36px; }
+.ecard b { display: block; font: 700 15px Fredoka; } .ecard small { font-size: 12px; color: var(--mute); }
+.ecard .x { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-weight: 800; }
+.cups { display: flex; flex-wrap: wrap; gap: 8px; }
+.cup { width: 40px; height: 48px; border: 2px solid var(--ink); border-radius: 6px 6px 14px 14px; background: transparent; display: grid; place-items: center; padding: 0; }
+.cup.full { background: #8EC5FF; } .cup img.emo { width: 28px; height: 28px; }
+.bar.big { height: 12px; margin: 2px 0 10px; }
+.fold summary { list-style: none; cursor: pointer; } .fold summary::-webkit-details-marker { display: none; }
+.fold summary h3 { margin: 0; } .fold[open] summary h3 { margin-bottom: 10px; }
+.cam-count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; max-width: 220px; }
+.cam-bar { flex-basis: 100%; height: 8px; border-radius: 99px; background: rgba(0,0,0,.15); overflow: hidden; margin: 2px 0 6px; } .cam-bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .3s; }
+.camfs.goal .cam-count { background: var(--gold); color: #1C2024; }
+.exres { background: var(--cream); border: 2px solid #1C2024; border-radius: 26px; width: 88%; padding: 20px 16px; text-align: center; animation: pop .45s cubic-bezier(.2, 1.5, .4, 1); }
+.exres > img { width: 110px; } .exbig b { font: 700 80px/1 Fredoka; color: var(--green); } .exbig small { font: 700 22px Fredoka; color: var(--mute); margin-left: 4px; }
+.exres h2 { font-size: 20px; margin: 4px 0 12px; }

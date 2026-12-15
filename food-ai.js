@@ -10,8 +10,8 @@
       T.env.allowLocalModels = false;
       const [proc, model, words] = await Promise.all([
         T.AutoProcessor.from_pretrained('Xenova/mobileclip_s0'),
-        T.CLIPVisionModelWithProjection.from_pretrained('Xenova/mobileclip_s0', { dtype: 'q8' }),
-        fetch('food-words.json?v=ai1').then((r) => r.json()),
+        T.CLIPVisionModelWithProjection.from_pretrained('Xenova/mobileclip_s0', { dtype: window.__aiDtype || 'fp16' }),
+        fetch('food-words.json?v=ai2').then((r) => r.json()),
       ]);
       return { T, proc, model, words };
     })();
@@ -31,7 +31,7 @@
     const all = [...sims, notBest], mx = Math.max(...all), ex = all.map((s) => Math.exp(100 * (s - mx))), sum = ex.reduce((a, b) => a + b, 0);
     const p = ex.map((x) => x / sum);
     if (p[p.length - 1] > 0.5) return [];                                   // looks more like "not food"
-    return names.map((name, i) => ({ name, sure: p[i] })).sort((a, b) => b.sure - a.sure).slice(0, 5);
+    return names.map((name, i) => ({ name, sure: p[i], sim: sims[i] })).sort((a, b) => b.sure - a.sure).slice(0, 5);
   }
   window.FoodAI = { load, read };
 })();
