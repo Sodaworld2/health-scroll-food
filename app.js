@@ -254,7 +254,7 @@ function logTab() {
       <div class="row"><input id="cups" type="number" inputmode="numeric" min="0" max="30" placeholder="how many cups today?" value="${d.water || ''}"><button class="btn small go" onclick="setCups()">save</button><button class="btn small" onclick="addCup()">+1</button></div>
       <p class="mute" style="margin:6px 0 0">1 cup = 250 ml · goal set from your age and weight${d.ex.length ? ' (+2 for exercise today)' : ''}</p></div>
     <div class="card"><h3>🏃 exercise <span class="r">${d.ex.reduce((a, e) => a + e.mins, 0)} min</span></h3>
-      ${d.ex.map((e, i) => `<div class="check ok"><span class="ic">${e.em}</span>${esc(e.name)} · ${e.mins} min${e.reps ? ` · ${e.reps} reps` : ''}<span class="v">${e.kcal} kcal <button class="chip" style="margin:0 0 0 6px;padding:3px 8px" onclick="delEx(${i})">✕</button></span></div>`).join('') || '<p class="empty">no exercise yet</p>'}
+      ${d.ex.map((e, i) => `<div class="check ok"><span class="ic">${e.em}</span>${esc(e.name)} · ${e.mins} min${e.reps ? ` · ${e.reps} reps` : ''}${e.secs ? ` · ${e.secs}s held` : ''}${e.cam ? ' · ✓ counted by capi' : ''}<span class="v">${e.kcal} kcal <button class="chip" style="margin:0 0 0 6px;padding:3px 8px" onclick="delEx(${i})">✕</button></span></div>`).join('') || '<p class="empty">no exercise yet</p>'}
       <div class="grid2" style="margin-top:8px"><button class="btn" onclick="addExercise()">+ pick + minutes</button><button class="btn" onclick="camReps()">📷 count reps</button></div></div>
     <div class="card"><h3>👟 steps <span class="r">goal ${S.stepGoal.toLocaleString()}</span></h3>
       <div class="row"><input id="steps" type="number" inputmode="numeric" placeholder="steps today" value="${d.steps || ''}"><button class="btn small go" onclick="setSteps()">save</button><button class="btn small" onclick="syncHealth()">❤️ sync</button></div>
@@ -372,17 +372,66 @@ function addExercise() {
     afterLog(); show();
   };
 }
+// ── CAMERA REP COUNTER (2026-12-15): the same tested counter + Capi coach as Health Scroll, all on the phone ──
+// pick an exercise → the camera watches you → every clean rep counts (plank = seconds held) → "done" adds it to today
+const CAM_LIST = [['pushups', 'push ups', '💪', 'reps'], ['squats', 'squats', '🏃', 'reps'], ['situps', 'sit ups', '🧘', 'reps'],
+  ['jumpingjacks', 'jumping jacks', '🎉', 'reps'], ['boxing', 'shadow boxing', '🥊', 'punches'], ['lunges', 'lunges', '🚶', 'reps'],
+  ['highknees', 'high knees', '👟', 'reps'], ['jumpsquats', 'jump squats', '⚡', 'reps'], ['burpees', 'burpees', '🔥', 'reps'], ['plank', 'plank', '⭐', 'seconds']];
+const CAM_TIP = { pushups: 'phone on the floor, side-on, about 1.5 m away', plank: 'phone on the floor, side-on, about 1.5 m away', situps: 'phone on the floor beside you, side-on',
+  boxing: 'phone at chest height, stand side-on, fists up', default: 'phone propped up about 2 m away, whole body in view' };
 function camReps() {
-  const ov = sheet(`<h2>📷 count reps with capi</h2><p class="bubble">capi's camera counts your squats, push ups, boxing and more in Health Scroll. counted reps are trusted for store rewards</p>
-    <a class="btn go" href="https://health-scroll-leo.netlify.app/" target="_blank" rel="noopener" style="text-decoration:none;margin-bottom:12px">open the rep counter</a>
-    <label class="f">reps capi counted</label><div class="row"><select id="rx">${['squats', 'push ups', 'sit ups', 'jumping jacks', 'shadow boxing', 'burpees', 'lunges'].map((x) => `<option>${x}</option>`).join('')}</select><input id="rn" type="number" inputmode="numeric" placeholder="reps"></div>
-    <button class="btn" id="save" style="margin-top:10px">add to today</button><p class="mute">in the real app these come in by themselves (shared account + coins)</p>`);
+  const ov = sheet(`<h2>📷 count reps with capi</h2><p class="bubble">pick one. capi's camera counts every clean rep, all on your phone (nothing is uploaded). counted reps are trusted for store rewards</p>
+    <div class="grid2 camgrid">${CAM_LIST.map(([id, name, em, unit]) => `<button class="btn camex" data-id="${id}"><span class="em">${em}</span>${name}<small>${unit}</small></button>`).join('')}</div>
+    <details class="mute" style="margin-top:12px"><summary>no camera? type it in</summary>
+      <div class="row" style="margin-top:8px"><select id="rx">${CAM_LIST.map(([, n]) => `<option>${n}</option>`).join('')}</select><input id="rn" type="number" inputmode="numeric" placeholder="reps"></div>
+      <button class="btn" id="save" style="margin-top:8px">add to today</button></details>`);
+  $$('.camex', ov).forEach((b) => b.onclick = () => { ov.close(); camRun(b.dataset.id); });
   $('#save', ov).onclick = (e) => {
     const n = Math.round(+$('#rn', ov).value); if (!(n >= 1 && n <= 1000)) return toast('type the reps');
-    const d = day(), mins = Math.max(1, Math.round(n / 15)), name = $('#rx', ov).value;
-    d.ex.push({ em: '📷', name, mins, reps: n, kcal: r0(6 * S.profile.w * mins / 60) }); S.stats.reps += n; S.stats.workouts++;
-    save(); ov.close(); if (d.ex.length <= 3) earn(Math.min(50, n), `${n} ${name} 💪`, e.currentTarget); afterLog(); show();
+    ov.close(); saveReps($('#rx', ov).value, n, false, e.currentTarget);
   };
+}
+function saveReps(name, n, plank, from, counted) {
+  const d = day(), mins = Math.max(1, Math.round(plank ? n / 60 : n / 15));
+  d.ex.push({ em: '📷', name, mins, reps: plank ? 0 : n, secs: plank ? n : 0, cam: !!counted, kcal: r0(7 * S.profile.w * mins / 60) });
+  if (!plank) S.stats.reps += n; S.stats.workouts++;
+  save(); if (d.ex.length <= 3) earn(Math.min(50, plank ? Math.round(n / 2) : n), `${n} ${plank ? 's ' : ''}${name} 💪`, from); afterLog(); show();
+}
+function camRun(id) {
+  const [, name, , unit] = CAM_LIST.find((x) => x[0] === id); const plank = id === 'plank';
+  const ov = document.createElement('div'); ov.className = 'camfs';
+  ov.innerHTML = `<video playsinline muted autoplay></video><canvas></canvas>
+    <div class="cam-top"><div class="cam-count"><b>0</b><span>${unit}</span></div><div class="cam-name">${name}</div></div>
+    <div class="cam-num"></div><div class="cam-say">starting the camera…</div>
+    <div class="cam-bot"><button class="btn cam-x">✕</button><button class="btn cam-flip">↺ camera</button><button class="btn go cam-done">done</button></div>
+    <p class="cam-tip">${CAM_TIP[id] || CAM_TIP.default}</p>`;
+  document.body.appendChild(ov);
+  const say = $('.cam-say', ov), cnt = $('.cam-count b', ov), num = $('.cam-num', ov);
+  let count = 0, stop = null, lastNum = null, facing = localStorage.getItem('hsf-cam') || 'user';
+  const end = () => { stop?.(); ov.remove(); };
+  const run = () => {
+    stop?.(); lastNum = null;
+    if (!window.PoseCam || !window.makeCoach) { say.textContent = 'the rep counter did not load. check your internet'; say.classList.add('bad'); return; }
+    const coach = window.makeCoach(id);
+    stop = window.PoseCam.start({ video: $('video', ov), canvas: $('canvas', ov), exercise: id, facing,
+      analyze: (kp, dt, aspect, env) => coach.frame(kp, dt, aspect, env),
+      onState: (st, why) => {
+        if (st === 'loading') say.textContent = 'starting the camera…';
+        if (st === 'stream') say.textContent = 'loading body tracking… (first time takes a few seconds)';
+        if (st === 'nocam' || st === 'error') { say.textContent = (st === 'nocam' ? why.replace(/ \(.*\)/, '') : why) + ' — tap ✕ and type your reps instead'; say.classList.add('bad'); }
+      },
+      onUpdate: (o) => {
+        if (o.count > count) { count = o.count; cnt.textContent = count; sfx(plank ? 'tap' : 'pop'); navigator.vibrate?.(18);
+          if (!plank) { const b = document.createElement('div'); b.className = 'cam-pop'; b.textContent = count; ov.appendChild(b); setTimeout(() => b.remove(), 800); } }
+        if (say.dataset.t !== o.text + o.good) { say.dataset.t = o.text + o.good; say.textContent = o.text || ''; }
+        say.classList.toggle('bad', !o.good);
+        if (o.num !== lastNum) { lastNum = o.num; num.textContent = o.num || ''; if (o.num) sfx(o.num === 'go!' ? 'good' : 'tap'); }
+      } });
+  };
+  $('.cam-x', ov).onclick = end;
+  $('.cam-flip', ov).onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; localStorage.setItem('hsf-cam', facing); run(); };
+  $('.cam-done', ov).onclick = (e) => { end(); if (count > 0) { saveReps(name, count, plank, null, true); toast(`${count} ${plank ? 'seconds of ' : ''}${name} saved 💪`); } else toast('no reps counted yet. try again!'); };
+  run();
 }
 
 // ── REWARDS: level, store discounts (pretend for now), mystery boxes, outfits, badges ──
