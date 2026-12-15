@@ -7,7 +7,8 @@ const fresh = () => ({ onboarded: false, profile: null, coins: 0, xp: 0, streak:
   days: {}, owned: ['default'], outfit: null, codes: [], badges: [], boxes: 0, plan: null, shopTicks: {}, favs: {}, stepGoal: 7000, stepWeeks: 0,
   weights: [], settings: { sound: true, remind: false }, offset: 0, stats: { fv: 0, protDays: 0, waterDays: 0, workouts: 0, reps: 0, planned: 0, perfects: 0, rainbow: false, early: false } });
 let S = (() => { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return fresh(); } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('your phone is out of space for photos'); } };
+let demoMode = new URLSearchParams(location.search).has('screen');   // design screens: never save over your real data
+const save = () => { if (demoMode) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('your phone is out of space for photos'); } };
 const now = () => new Date(Date.now() + S.offset * 864e5);
 const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const todayKey = () => keyOf(now());
@@ -648,7 +649,33 @@ function onboard() {
 // tabs + the big + in the middle
 $$('#tabs [data-tab]').forEach((b) => b.onclick = () => { sfx('tap'); show(b.dataset.tab); });
 $('#plus').onclick = () => { sfx('tap'); addFood(); };
-rollover(); show('home');
+// DEMO / design export (2026-12-15): ?screen=home|add|score|log|exercise|reps|rewards|code|box|levelup|perfect|plan-make|plan-week|recipe|progress|settings
+// opens that screen with example data (not saved), so each one can be imported into Figma
+const DEMO = new URLSearchParams(location.search).get('screen');
+if (DEMO) {
+  const k = todayKey();
+  S = { ...fresh(), onboarded: true, profile: { name: 'leo', age: 14, sex: 'boy', h: 165, w: 55, goal: 'muscle', act: 2, diet: [], likes: '', athlete: false },
+    coins: 2350, xp: 700, streak: 6, best: 9, stage: 1, goodRun: 6, lastDay: k, owned: ['default', 'runner', 'chef', 'boxer'], outfit: null, boxes: 1, settings: { sound: false, remind: true },
+    badges: ['s3', 'veg', 'water', 'rainbow'], codes: [{ id: 'd2', code: 'HSF-7KQ2ZD', at: k }], favs: { banana: 5, egg: 4, 'greek yoghurt': 3 }, weights: [], stats: { ...fresh().stats, fv: 30 } };
+  const mk = (slot, names, photo) => { const it = names.map((n) => FOODS.find((f) => f.name === n)); const m = { slot, items: it.map((f) => ({ name: f.name, em: f.em, cat: f.cat, fv: f.fv, kcal: f.kcal })), at: 0, photo: null };
+    for (const x of ['kcal', 'p', 'c', 'f', 'fib', 'sug', 'salt', 'fv']) m[x] = it.reduce((a, f) => a + f[x], 0); m.score = scoreMeal(m, { p: 0, fv: 0 }, targets(k) || { kcal: 2400, p: 55 }); return m; };
+  for (let i = 1; i <= 13; i++) { const kk = addDays(k, -i); S.days[kk] = { meals: [mk('breakfast', ['porridge', 'banana']), mk('lunch', ['sandwich', 'apple']), mk('dinner', i % 3 ? ['stir fry'] : ['pizza slice', 'salad'])], water: 5 + (i % 4), steps: 6000 + i * 300, ex: [], quests: [], good: i % 4 !== 0, perfect: i === 3, bonus: {} }; }
+  const d = day(k); d.water = 5; d.steps = 6200; d.ex = [{ em: '⚽', name: 'football', mins: 45, kcal: 290 }]; d.quests = ['water6'];
+  d.meals = [mk('breakfast', ['porridge', 'greek yoghurt', 'blueberries']), mk('lunch', ['chicken breast', 'rice', 'salad'])];
+  S.plan = makePlan({ budget: 2, quick: false, fridge: 'eggs pasta' });
+  const scr = DEMO;
+  const tabFor = { home: 'home', add: 'home', score: 'home', log: 'log', exercise: 'log', reps: 'log', rewards: 'rewards', code: 'rewards', box: 'rewards', levelup: 'rewards', perfect: 'home', 'plan-make': 'plans', 'plan-week': 'plans', recipe: 'plans', progress: 'plans', settings: 'home' }[scr] || 'home';
+  if (scr === 'plan-make') S.plan = null;
+  if (scr === 'progress') plansSeg = 'prog';
+  show(tabFor);
+  window.earn = () => {}; window.sfx = () => {}; window.confetti = () => {};
+  ({ add: () => addFood([FOODS.find((f) => f.name === 'banana'), FOODS.find((f) => f.name === 'greek yoghurt')]),
+    score: () => { const m = mk('snack', ['banana', 'greek yoghurt']); reveal(m, r0(m.score / 2), false); },
+    exercise: addExercise, reps: camReps, code: () => showCode('d2'), levelup: () => levelUp(4),
+    box: () => sheet(`<div class="reveal"><img src="img/chef.webp" style="width:120px"><h2 style="margin:10px 0">uncommon outfit: chef!</h2><button class="btn gold">yay!</button></div>`, 'center'),
+    perfect: () => sheet(`<div class="reveal"><img src="img/party.webp" alt=""><div class="big" style="font-size:56px">💯 perfect day!</div><p class="tip">+100 coins and a mystery box 🎁</p><button class="btn gold">collect</button></div>`, 'center'),
+    recipe: () => recipe(RECIPES[0]), settings }[scr] || (() => {}))();
+} else { rollover(); show('home'); }
 // reminders while the app is open (the real app sends phone notifications)
 setInterval(() => {
   if (!S.settings.remind || !S.onboarded) return;
