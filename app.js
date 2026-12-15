@@ -230,12 +230,13 @@ function home() {
     <div class="hero"><div class="ring">${ring(c.score / 100, 120, 12, c.score >= 80 ? '#F5C443' : '#fff')}<div class="mid"><b>${c.score}</b><span>today's score</span></div></div>
       <div class="capi"><img id="capi" src="${capiImg()}" alt="capi"><br><span class="stage">${STAGES[S.stage]}</span></div></div>
     <div class="bubble">${esc(capiLine(c))}</div>
+    <div class="acts3"><button class="act a-food" onclick="addFood()"><span>📸</span>food</button><button class="act a-ex" onclick="camReps()"><span>💪</span>exercise</button><button class="act a-water" onclick="addCup(1,this);toast('+1 cup of water 💧');show()"><span>💧</span>+1 water</button></div>
     <div class="minis">${mini('protein', t.p, T.p, '#30A46C', 'g')}${mini('carbs', t.c, T.c, '#F5C443', 'g')}${mini('fat', t.f, T.f, '#FFB259', 'g')}${mini('water', d.water, T.water, '#4A90E2', '')}</div>
     <div class="card"><h3>⚔️ daily quests <span class="r">+30 each</span></h3>${todaysQuests().map((q) => `<div class="quest${d.quests.includes(q[0]) ? ' done' : ''}"><span class="q-ic">${q[1]}</span>${q[2]}<span class="r">${d.quests.includes(q[0]) ? '✓' : '+30'}</span></div>`).join('')}</div>
     <div class="card"><h3>✅ good amounts today <span class="r">${c.items.filter((i) => i[4] >= .99).length}/${c.items.length}</span></h3>
       ${c.items.map(([id, em, name, val, f]) => `<div class="check ${f >= .99 ? 'ok' : f >= .5 ? 'mid' : ''}"><span class="ic">${f >= .99 ? '✓' : em}</span><div style="flex:1">${name}<div class="bar"><i style="width:${f * 100}%"></i></div></div><span class="v">${val}</span></div>`).join('')}
       <p class="mute" style="margin:8px 0 0">${minor() ? "you're growing, so there's no calorie cutting here: just good amounts of everything 🌱" : 'ranges come from your age, height, weight and activity'}${T.burned ? ` · exercise added ${T.burned} kcal to refuel` : ''}</p></div>
-    <button class="btn go" onclick="addFood()">+ log food</button>`;
+`;
   $('#capi').onclick = () => { $('#capi').classList.remove('bounce'); void $('#capi').offsetWidth; $('#capi').classList.add('bounce'); sfx('pop'); };
 }
 
@@ -286,15 +287,11 @@ function addFood(pre) {
   let photo = null, cat = null;
   const favs = Object.entries(S.favs).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n]) => FOODS.find((f) => f.name === n)).filter(Boolean);
   const ov = sheet(`<h2>what did you eat?</h2>
-    <label class="snap" for="cam"><span>📸</span><div>snap your meal<small>a photo = full points (and proof for store rewards)</small></div></label>
+    <label class="snap" for="cam"><span>📸</span><div>snap your meal<small>capi reads what's on your plate + double coins</small></div></label>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <div id="pv"></div>
-    <div class="qgrid" style="margin-bottom:12px">
-      <button class="qbtn" data-c="fruit"><span>🍎</span>fruit</button><button class="qbtn" data-c="veg"><span>🥦</span>veg</button>
-      <button class="qbtn" data-w="1"><span>💧</span>+1 water</button><button class="qbtn" data-c="drink"><span>🥤</span>drinks</button>
-      <button class="qbtn" data-c="snack"><span>🍫</span>snacks</button><button class="qbtn" data-c="meal"><span>🍝</span>meals</button>
-      <button class="qbtn" data-c="protein"><span>🍗</span>protein</button><button class="qbtn" data-c="fav"><span>⭐</span>my favs</button></div>
     <input id="q" placeholder="or type it: banana, pasta, egg…" autocomplete="off">
+    <div class="row cats">${[['fruit', '🍎'], ['veg', '🥦'], ['meal', '🍝'], ['protein', '🍗'], ['snack', '🍫'], ['drink', '🥤'], ['fav', '⭐']].map(([c, e]) => `<button class="chip catb" data-c="${c}">${e} ${c === 'fav' ? 'my favs' : c}</button>`).join('')}</div>
     <div class="results" id="res" style="margin:10px 0"></div>
     <div class="card" style="margin-bottom:10px"><h3>🍽️ your plate</h3><div id="plate"></div><div class="mute" id="pm"></div></div>
     <div class="row" style="flex-wrap:wrap;margin-bottom:10px">${['breakfast', 'lunch', 'dinner', 'snack'].map((s) => `<button class="chip${s === slot ? ' on' : ''}" data-s="${s}">${s}</button>`).join('')}</div>
@@ -313,20 +310,36 @@ function addFood(pre) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add) { picked.push(FOODS.find((f) => f.name === b.dataset.add)); sfx('tap'); draw(); }
     if (b.dataset.rm) { picked.splice(+b.dataset.rm, 1); draw(); }
-    if (b.dataset.c) { cat = cat === b.dataset.c ? null : b.dataset.c; $$('.qbtn', ov).forEach((x) => x.style.background = x.dataset.c === cat ? '#F5C443' : ''); draw(); }
+    if (b.dataset.c) { cat = cat === b.dataset.c ? null : b.dataset.c; $$('.catb', ov).forEach((x) => x.classList.toggle('on', x.dataset.c === cat)); draw(); }
     if (b.dataset.w) { addCup(1, b); toast('+1 cup of water 💧'); }
     if (b.dataset.s) { slot = b.dataset.s; $$('[data-s]', ov).forEach((x) => x.classList.toggle('on', x === b)); }
   });
   q.oninput = draw;
   $('#cam', ov).onchange = (e) => {
     const file = e.target.files[0]; if (!file) return;
-    const img = new Image(); img.onload = () => {
-      const cv = document.createElement('canvas'), sc = 220 / Math.max(img.width, img.height); cv.width = img.width * sc; cv.height = img.height * sc;
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); photo = cv.toDataURL('image/jpeg', .7);
-      $('#pv', ov).innerHTML = `<img class="photo-prev" src="${photo}" alt="your meal"><div class="bubble">📸 got it! capi's AI food reading comes with the real app. for now, type or tap what's on your plate (it's ok if it isn't exact)</div>`;
-      q.focus();
+    const img = new Image(); img.onload = async () => {
+      const big = document.createElement('canvas'), bs = 448 / Math.max(img.width, img.height); big.width = img.width * bs; big.height = img.height * bs;
+      big.getContext('2d').drawImage(img, 0, 0, big.width, big.height);
+      const cv = document.createElement('canvas'), sc = 320 / Math.max(img.width, img.height); cv.width = img.width * sc; cv.height = img.height * sc;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); photo = cv.toDataURL('image/jpeg', .72);
+      const pv = $('#pv', ov);
+      pv.innerHTML = `<div class="scan"><img src="${photo}" alt="your meal"><div class="scan-line"></div><div class="scan-tag">capi is looking…</div></div>`;
+      $('.snap', ov).classList.add('small');
+      let found = [];
+      try { found = window.FoodAI ? await window.FoodAI.read(big) : []; }
+      catch (er) { pv.querySelector('.scan').classList.add('done'); pv.querySelector('.scan-tag').textContent = 'capi could not load the food reader (internet?) — tap your foods below'; return; }
+      const sc0 = pv.querySelector('.scan'); sc0.classList.add('done');
+      const top = found.filter((f, i) => i === 0 || f.sure > .18).slice(0, 3);
+      if (!top.length) { sc0.querySelector('.scan-tag').textContent = "capi can't see food there. try again closer, or tap it below"; sfx('bad'); return; }
+      for (const f of top) { const F = FOODS.find((x) => x.name === f.name); if (F && !picked.includes(F)) picked.push(F); }
+      sc0.querySelector('.scan-tag').innerHTML = `capi sees: <b>${top.map((f) => esc(f.name)).join(' + ')}</b>`;
+      const alts = found.filter((f) => !top.includes(f)).slice(0, 3);
+      pv.insertAdjacentHTML('beforeend', `<p class="mute" style="margin:6px 0 4px">not right? tap ✕ on the plate, or add: ${alts.map((f) => `<button class="chip" data-add="${esc(f.name)}">${FOODS.find((x) => x.name === f.name)?.em || ''} ${esc(f.name)}</button>`).join('')}</p>`);
+      sfx('good'); draw();
+      $('#plate', ov).closest('.card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }; img.src = URL.createObjectURL(file);
   };
+  window.FoodAI?.load().catch(() => {});                                  // start fetching the reader while you pick
   $('#logit', ov).onclick = () => {
     if (!picked.length) return toast('add at least one food 🍽️');
     const d = day(), T = targets(), before = totals(d), s = sum();
@@ -342,15 +355,44 @@ function addFood(pre) {
   };
   draw();
 }
-// the animated score reveal: counts up, Capi reacts, coins fly
+// the meal result (2026-12-15, BitePal-style): photo + score ring, calories, the 3 macros, what's inside, what it tracks
+function mealFacts(m, T) {
+  const good = [], watch = [];
+  if (m.p >= 15) good.push('good protein'); else if (m.p < 8) watch.push('low protein');
+  if (m.fv >= 1) good.push(`${r1(m.fv)} fruit & veg`); else watch.push('no fruit or veg');
+  if (m.fib >= 5) good.push('lots of fibre');
+  if (m.sug > 20) watch.push('high sugar'); else if (m.sug <= 6) good.push('low sugar');
+  if (m.salt > 1.5) watch.push('salty');
+  if (m.kcal > T.kcal * .55) watch.push('very big meal');
+  return { good, watch };
+}
 function reveal(meal, pts, capped) {
-  const [tip, face] = mealTip(meal, meal.score);
-  const ov = sheet(`<div class="reveal"><img src="img/${face}.webp" alt=""><div class="big"><span id="sc">0</span><small>/100</small></div>
-    <div class="mute">meal health score</div><p class="tip">${tip}</p>
-    <button class="btn gold" id="ok">${capped ? 'ok (6 meals a day earn points)' : `collect +${pts} coins${meal.photo ? '' : ' (photo = double)'}`}</button></div>`, 'center');
+  const T = targets(), [tip, face] = mealTip(meal, meal.score), fx = mealFacts(meal, T);
+  const col = meal.score >= 70 ? '#30A46C' : meal.score >= 45 ? '#E5A00D' : '#E5484D';
+  const word = meal.score >= 85 ? 'amazing' : meal.score >= 70 ? 'great' : meal.score >= 45 ? 'ok' : 'treat';
+  const mac = [['protein', 'p', '#E86A5C'], ['carbs', 'c', '#F5C443'], ['fat', 'f', '#7AA6E8']].map(([n, k, c]) => {
+    const pc = Math.min(100, r0(meal[k] / T[k] * 100));
+    return `<div class="mac"><div class="ring2" style="--p:${pc};--c:${c}"><b>${r0(meal[k])}<small>g</small></b></div><span>${n}</span><small>${pc}% of day</small></div>`; }).join('');
+  const items = meal.items.map((i) => { const F = FOODS.find((x) => x.name === i.name) || i;
+    return `<div class="inside"><span class="em">${i.em}</span><div><b>${esc(i.name)}</b><small>${F.serving || ''}${F.p != null ? ` · P ${r0(F.p)} · C ${r0(F.c)} · F ${r0(F.f)}` : ''}</small></div><span class="k">${r0(i.kcal)}<small> kcal</small></span></div>`; }).join('');
+  const tr = [['🔥', 'calories', `${r0(meal.kcal)}`, 'kcal', meal.kcal <= T.kcal * .45], ['🌾', 'fibre', r1(meal.fib), 'g', meal.fib >= 3], ['🍬', 'sugar', r1(meal.sug), 'g', meal.sug <= 15],
+    ['🧂', 'salt', r1(meal.salt), 'g', meal.salt <= 1.2], ['🥦', 'fruit & veg', r1(meal.fv), '', meal.fv >= 1], ['🍗', 'protein', r0(meal.p), 'g', meal.p >= 12]]
+    .map(([e, n, v, u, ok]) => `<div class="trk ${ok ? 'ok' : 'warn'}"><span>${e}</span><b>${v}<small>${u}</small></b><small>${n}</small></div>`).join('');
+  const ov = sheet(`<div class="result">
+    <div class="mhero">${meal.photo ? `<img class="hero-img" src="${meal.photo}" alt="">` : `<div class="hero-em">${meal.items.map((i) => i.em).slice(0, 3).join('')}</div>`}
+      <div class="score-ring" style="--p:0;--c:${col}"><b id="sc">0</b><small>${word}</small></div></div>
+    <h2>${esc(meal.items.map((i) => i.name).join(' + '))}</h2>
+    <div class="kcal-big"><b>${r0(meal.kcal)}</b> kcal <small>· ${meal.slot}</small></div>
+    <div class="macs">${mac}</div>
+    <div class="pills">${fx.good.map((g) => `<span class="pill-g">✓ ${g}</span>`).join('')}${fx.watch.map((w) => `<span class="pill-w">! ${w}</span>`).join('')}</div>
+    <h3 class="sec">what's inside</h3><div class="insides">${items}</div>
+    <h3 class="sec">what capi tracks</h3><div class="trks">${tr}</div>
+    <div class="capi-tip"><img src="img/${face}.webp" alt=""><p class="bubble">${tip}</p></div>
+    <button class="btn gold" id="ok">${capped ? 'ok (6 meals a day earn points)' : `collect +${pts} coins${meal.photo ? '' : ' (photo = double)'}`}</button></div>`, 'tall');
   sfx('good');
-  let n = 0; const el = $('#sc', ov), step = () => { n = Math.min(meal.score, n + Math.ceil(meal.score / 25)); el.textContent = n; el.style.color = n >= 70 ? '#30A46C' : n >= 45 ? '#E5A00D' : '#E5484D'; if (n < meal.score) requestAnimationFrame(step); else if (n >= 85) confetti(50); };
-  requestAnimationFrame(step);
+  const ring = $('.score-ring', ov), el = $('#sc', ov);
+  let n = 0; const step = () => { n = Math.min(meal.score, n + Math.ceil(meal.score / 30)); el.textContent = n; ring.style.setProperty('--p', n); if (n < meal.score) requestAnimationFrame(step); else if (n >= 85) confetti(50); };
+  setTimeout(() => requestAnimationFrame(step), 250);
   $('#ok', ov).onclick = (e) => { const b = e.currentTarget; earn(pts, null, b); ov.close(); afterLog(b); show(); };
 }
 
@@ -380,12 +422,14 @@ const CAM_LIST = [['pushups', 'push ups', '💪', 'reps'], ['squats', 'squats', 
 const CAM_TIP = { pushups: 'phone on the floor, side-on, about 1.5 m away', plank: 'phone on the floor, side-on, about 1.5 m away', situps: 'phone on the floor beside you, side-on',
   boxing: 'phone at chest height, stand side-on, fists up', default: 'phone propped up about 2 m away, whole body in view' };
 function camReps() {
-  const ov = sheet(`<h2>📷 count reps with capi</h2><p class="bubble">pick one. capi's camera counts every clean rep, all on your phone (nothing is uploaded). counted reps are trusted for store rewards</p>
+  const ov = sheet(`<h2>💪 let's move!</h2><p class="bubble">pick one, prop your phone up and capi's camera counts every rep</p>
     <div class="grid2 camgrid">${CAM_LIST.map(([id, name, em, unit]) => `<button class="btn camex" data-id="${id}"><span class="em">${em}</span>${name}<small>${unit}</small></button>`).join('')}</div>
-    <details class="mute" style="margin-top:12px"><summary>no camera? type it in</summary>
+    <button class="btn" id="mins" style="margin-top:12px">⏱️ other sport (pick + minutes)</button>
+    <details class="mute" style="margin-top:12px"><summary>no camera? type your reps</summary>
       <div class="row" style="margin-top:8px"><select id="rx">${CAM_LIST.map(([, n]) => `<option>${n}</option>`).join('')}</select><input id="rn" type="number" inputmode="numeric" placeholder="reps"></div>
       <button class="btn" id="save" style="margin-top:8px">add to today</button></details>`);
   $$('.camex', ov).forEach((b) => b.onclick = () => { ov.close(); camRun(b.dataset.id); });
+  $('#mins', ov).onclick = () => { ov.close(); addExercise(); };
   $('#save', ov).onclick = (e) => {
     const n = Math.round(+$('#rn', ov).value); if (!(n >= 1 && n <= 1000)) return toast('type the reps');
     ov.close(); saveReps($('#rx', ov).value, n, false, e.currentTarget);
@@ -697,7 +741,8 @@ function onboard() {
 
 // tabs + the big + in the middle
 $$('#tabs [data-tab]').forEach((b) => b.onclick = () => { sfx('tap'); show(b.dataset.tab); });
-$('#plus').onclick = () => { sfx('tap'); addFood(); };
+$('#plus').onclick = () => { sfx('tap'); const ov = sheet(`<h2>what do you want to add?</h2><div class="acts3 big"><button class="act a-food" data-k="f"><span>📸</span>food</button><button class="act a-ex" data-k="e"><span>💪</span>exercise</button><button class="act a-water" data-k="w"><span>💧</span>+1 water</button></div>`);
+  ov.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; ov.close(); const k = b.dataset.k; if (k === 'f') addFood(); else if (k === 'e') camReps(); else { addCup(1, b); toast('+1 cup of water 💧'); show(); } }); };
 // DEMO / design export (2026-12-15): ?screen=home|add|score|log|exercise|reps|rewards|code|box|levelup|perfect|plan-make|plan-week|recipe|progress|settings
 // opens that screen with example data (not saved), so each one can be imported into Figma
 const DEMO = new URLSearchParams(location.search).get('screen');
