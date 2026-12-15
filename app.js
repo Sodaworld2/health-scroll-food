@@ -55,7 +55,7 @@ function earn(n, why, from) {
   if (n <= 0) return;
   const before = levelOf(S.xp);
   S.coins += n; S.xp += n; save();
-  setTimeout(() => { const c = $('.pill.coins'); if (c) c.innerHTML = `<img src="img/ic/coin.webp?v=ic2" alt="">${S.coins.toLocaleString()}`; const l = $$('.top .pill')[2]; if (l) l.innerHTML = `${emo('⭐')} lv ${levelOf(S.xp)}`; }, 900);
+  setTimeout(() => { const c = $('.pill.coins'); if (c) c.innerHTML = `<img src="img/ic/coin.webp?v=ic3" alt="">${S.coins.toLocaleString()}`; const l = $$('.top .pill')[2]; if (l) l.innerHTML = `${emo('⭐')} lv ${levelOf(S.xp)}`; }, 900);
   coinFly(from, Math.min(10, 3 + Math.floor(n / 15)));
   if (why) toast(`+${n} coins · ${why}`);
   const after = levelOf(S.xp);
@@ -205,7 +205,7 @@ function show(t = tab) {
   ({ home, log: logTab, rewards, plans })[t]();
   v.scrollTop = 0;
 }
-const topBar = () => `<div class="top"><span class="pill">🔥 ${S.streak}</span><span class="pill coins"><img src="img/ic/coin.webp?v=ic2" alt="">${S.coins.toLocaleString()}</span>
+const topBar = () => `<div class="top"><span class="pill">🔥 ${S.streak}</span><span class="pill coins"><img src="img/ic/coin.webp?v=ic3" alt="">${S.coins.toLocaleString()}</span>
   <span class="pill">⭐ lv ${levelOf(S.xp)}</span><button class="gear" aria-label="settings" onclick="settings()">⚙️</button></div>`;
 function ring(fr, size, stroke, col, track = 'rgba(255,255,255,.25)') {
   const r = (size - stroke) / 2, C = 2 * Math.PI * r;
@@ -394,17 +394,17 @@ function rewards() {
     <div class="card"><h3>🏷️ store discounts <span class="r">sample deals</span></h3>
       ${DEALS.map((d) => { const locked = d.lv > lv || (d.age && S.profile.age < d.age), have = S.codes.find((c) => c.id === d.id);
         return `<div class="deal"><div class="logo" style="background:${d.bg}">${d.logo}</div><div><b>${d.what}</b><span>${d.shop} · ${d.kind}${locked ? ` · 🔒 level ${d.lv}` : ''}</span></div>
-          ${have ? `<button class="btn small go" onclick="showCode('${d.id}')">code</button>` : `<button class="btn small" ${locked ? 'disabled' : ''} onclick="buyDeal('${d.id}')"><img src="img/ic/coin.webp?v=ic2" style="width:14px;vertical-align:-2px"> ${d.cost.toLocaleString()}</button>`}</div>`; }).join('')}
+          ${have ? `<button class="btn small go" onclick="showCode('${d.id}')">code</button>` : `<button class="btn small" ${locked ? 'disabled' : ''} onclick="buyDeal('${d.id}')"><img src="img/ic/coin.webp?v=ic3" style="width:14px;vertical-align:-2px"> ${d.cost.toLocaleString()}</button>`}</div>`; }).join('')}
       <p class="mute" style="margin:8px 0 0">needs a 3-day streak to unlock a deal. these shops are examples until real partner deals are signed</p></div>
     <div class="card" style="text-align:center"><h3>❓ mystery boxes <span class="r">${S.boxes} ready</span></h3>
-      <div class="box" style="${S.boxes ? '' : 'animation:none;filter:grayscale(1);opacity:.5'}"><img src="img/ic/box.webp?v=ic2" alt="mystery box" style="width:110px;height:110px"></div>
+      <div class="box" style="${S.boxes ? '' : 'animation:none;filter:grayscale(1);opacity:.5'}"><img src="img/ic/box.webp?v=ic3" alt="mystery box" style="width:110px;height:110px"></div>
       <div class="grid2"><button class="btn gold" ${S.boxes ? '' : 'disabled'} onclick="openBox()">open a box</button><button class="btn" onclick="buyBox()">buy · 300 🪙</button></div>
       <p class="mute">a perfect day gives you one free</p></div>
     <div class="card"><h3>👕 capi's outfits</h3><div class="grid3">
       <div class="tile${!S.outfit ? ' r-edge4' : ''}" onclick="wear(null)"><img src="img/${['default', 'runner', 'bodybuilder'][S.stage]}.webp" alt=""><div>${STAGES[S.stage]}</div><span class="mute">${!S.outfit ? 'wearing' : 'tap to wear'}</span></div>
       ${OUTFITS.map(([id, name, rar, price, theme]) => { const own = S.owned.includes(id), lockLv = 1 + rar * 2, locked = !own && lv < lockLv;
         return `<div class="tile r-edge${rar}${locked ? ' lock' : ''}" onclick="${own ? `wear('${id}')` : locked ? `toast('reach level ${lockLv} to unlock')` : `buyOutfit('${id}')`}">${own ? '<span class="own">✓</span>' : ''}<span class="rar r${rar}">${RARITY[rar]}</span><img src="img/${id}.webp" alt="">
-          <div>${name}</div>${own ? `<span class="mute">${S.outfit === id ? 'wearing' : 'tap to wear'}</span>` : `<span class="price">${locked ? `🔒 lv ${lockLv}` : `<img src="img/ic/coin.webp?v=ic2">${price}`}</span>`}</div>`; }).join('')}</div></div>
+          <div>${name}</div>${own ? `<span class="mute">${S.outfit === id ? 'wearing' : 'tap to wear'}</span>` : `<span class="price">${locked ? `🔒 lv ${lockLv}` : `<img src="img/ic/coin.webp?v=ic3">${price}`}</span>`}</div>`; }).join('')}</div></div>
     <div class="card"><h3>🏅 badges <span class="r">${S.badges.length}/${BADGES.length}</span></h3><div class="badges">
       ${BADGES.map(([id, em, name, how, , secret]) => { const got = S.badges.includes(id); return `<div class="badge${got ? '' : ' no'}" onclick="toast('${got ? name + ' ✓' : secret ? 'secret badge: keep exploring 👀' : how}')"><span>${got || !secret ? em : '❓'}</span>${got || !secret ? name : 'secret'}</div>`; }).join('')}</div></div>`;
 }
@@ -418,7 +418,7 @@ function buyDeal(id) {
 function showCode(id) {
   const d = DEALS.find((x) => x.id === id), c = S.codes.find((x) => x.id === id);
   const ov = sheet(`<h2>${d.logo} ${d.what}</h2><p class="mute" style="text-align:center">${d.shop} · SAMPLE code (not a real shop yet)</p>
-    <img src="img/ic/ticket.webp?v=ic2" alt="" style="display:block;width:84px;height:84px;margin:6px auto -4px"><div class="code">${c.code}</div><div class="grid2"><button class="btn go" id="cp">copy code</button><button class="btn" onclick="toast('the real app opens the shop here')">open shop ↗</button></div>
+    <img src="img/ic/ticket.webp?v=ic3" alt="" style="display:block;width:84px;height:84px;margin:6px auto -4px"><div class="code">${c.code}</div><div class="grid2"><button class="btn go" id="cp">copy code</button><button class="btn" onclick="toast('the real app opens the shop here')">open shop ↗</button></div>
     <p class="mute" style="text-align:center;margin-top:14px">or show this in a shop:</p>${qr(c.code)}`);
   $('#cp', ov).onclick = () => { navigator.clipboard?.writeText(c.code).then(() => toast('code copied ✓'), () => toast(c.code)); };
 }
@@ -435,7 +435,7 @@ function openBox() {
   const r = Math.random(), notOwned = OUTFITS.filter((o) => !S.owned.includes(o[0]) && o[2] <= 2);
   let prize;
   if (r < .25 && notOwned.length) { const o = notOwned[Math.floor(Math.random() * notOwned.length)]; S.owned.push(o[0]); prize = [`<img src="img/${o[0]}.webp" style="width:120px">`, `${RARITY[o[2]]} outfit: ${o[1]}!`]; }
-  else { const n = [100, 150, 200, 300, 500][Math.floor(Math.random() * (r > .95 ? 5 : 4))]; S.coins += n; prize = ['<img src="img/ic/coin.webp?v=ic2" alt="" style="width:96px;height:96px">', `${n} coins!`]; }
+  else { const n = [100, 150, 200, 300, 500][Math.floor(Math.random() * (r > .95 ? 5 : 4))]; S.coins += n; prize = ['<img src="img/ic/coin.webp?v=ic3" alt="" style="width:96px;height:96px">', `${n} coins!`]; }
   save(); sfx('level'); confetti(70);
   const ov = sheet(`<div class="reveal">${prize[0]}<h2 style="margin:10px 0">${prize[1]}</h2><button class="btn gold" id="ok">yay!</button></div>`, 'center');
   $('#ok', ov).onclick = () => { ov.close(); show(); };
@@ -691,9 +691,10 @@ const EMO_IC = { '🏠': 'home', '📝': 'log', '🎁': 'rewards', '📅': 'plan
   '💪': 'exercise', '🏋️': 'exercise', '🏋': 'exercise', '⭐': 'level', '📈': 'progress', '⚙️': 'settings', '⚙': 'settings',
   '📷': 'camera', '📸': 'camera', '❓': 'box', '🪙': 'coin', '🎟️': 'ticket', '🎫': 'ticket',
   '🍚': 'carbs', '🥑': 'fats', '⚡': 'energy', '🌾': 'fibre', '🍬': 'sugar', '🥦': 'veg', '🏃': 'exercise', '👟': 'steps',
-  '🍽️': 'meals', '🍽': 'meals', '✅': 'done', '💚': 'health', '❤️': 'fav', '❤': 'fav' };
+  '🍽️': 'meals', '🍽': 'meals', '✅': 'done', '💚': 'health', '❤️': 'fav', '❤': 'fav',
+  '🍎': 'apple', '🍌': 'banana', '🍊': 'orange', '🍇': 'grapes', '🍓': 'strawberry', '🫐': 'blueberries', '🥕': 'carrot', '🥗': 'salad', '🥒': 'cucumber', '🌽': 'corn', '🫛': 'peas', '🍅': 'tomato', '🥚': 'egg', '🐟': 'fish', '🥩': 'steak', '🧈': 'butter', '🫘': 'beans', '🥛': 'milk', '🧀': 'cheese', '🥣': 'porridge', '🍞': 'toast', '🍝': 'pasta', '🌯': 'wrap', '🥔': 'potato', '🥪': 'sandwich', '🍕': 'pizza', '🍔': 'burger', '🍟': 'fries', '🍣': 'sushi', '🍜': 'ramen', '🥘': 'stew', '🍛': 'curry', '🍫': 'chocolate', '🍪': 'cookie', '🥜': 'peanuts', '🍿': 'popcorn', '🍨': 'icecream', '🍦': 'icecream', '🍰': 'cake', '🥙': 'kebab', '🥤': 'soda', '🧃': 'juice', '☕': 'cocoa', '🍳': 'pan', '🫓': 'flatbread', '🌶️': 'chili', '🌶': 'chili', '🧊': 'ice', '🌱': 'sprout', '✨': 'sparkles', '🌈': 'rainbow', '🌟': 'star2', '⚽': 'football', '🏀': 'basketball', '🚴': 'cycling', '🏊': 'swimming', '💃': 'dancing', '🧘': 'yoga', '🎾': 'tennis', '🥊': 'boxing', '🚶': 'walking', '🛹': 'skate', '👩‍🍳': 'chef', '🤖': 'robot', '🏆': 'trophy', '🥇': 'gold', '🥈': 'silver', '🥉': 'bronze', '🏅': 'medal', '👑': 'crown', '💯': 'hundred', '🎉': 'party', '🎮': 'game', '🎬': 'film', '👕': 'shirt', '🛒': 'cart', '🧺': 'basket', '⚔️': 'swords', '⚔': 'swords', '⚖️': 'scales', '⚖': 'scales', '🏷️': 'tag', '🏷': 'tag', '🔒': 'lock', '👀': 'eyes', '🔄': 'refresh', '📊': 'chart', '👨‍👩‍👧': 'family', '🤝': 'handshake', '📤': 'share', '👤': 'person', '🔔': 'bell', '💎': 'diamond', '☁️': 'cloud', '☁': 'cloud', '✉️': 'mail', '✉': 'mail', '🧪': 'test', '📉': 'down', '👋': 'wave', '👦': 'boy', '👧': 'girl', '🙂': 'smile', '🛋️': 'sofa', '🛋': 'sofa', '🐦': 'bird', '🚫': 'no', '🍃': 'leaf' };
 const EMO_RE = new RegExp(Object.keys(EMO_IC).sort((a, b) => b.length - a.length).join('|'), 'g');
-function emo(e) { return `<img class="emo" src="img/ic/${EMO_IC[e]}.webp?v=ic2" alt="">`; }
+function emo(e) { return `<img class="emo" src="img/ic/${EMO_IC[e]}.webp?v=ic3" alt="">`; }
 function swapEmoji(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => {
     const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
