@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#6C7D5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="icon" href="img/icon.png">
+<title>Health Scroll Food</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+  <nav id="tabs" hidden>
+    <button data-tab="home" class="on"><span>🏠</span>home</button>
+    <button data-tab="log"><span>📝</span>log</button>
+    <button id="plus" aria-label="add food"><b>+</b></button>
+    <button data-tab="rewards"><span>🎁</span>rewards</button>
+    <button data-tab="plans"><span>📅</span>plans</button>
+  </nav>
+  <div id="layer"></div>
+  <div id="toast"></div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
