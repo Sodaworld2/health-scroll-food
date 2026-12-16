@@ -1,6 +1,13 @@
 // Health Scroll Food — prototype (2026-12-15). Everything is saved on this phone (localStorage), metric units.
 // Built from the 72 answers in ../QA_2026-12-14.md. Under-18s get healthy-habit goals only: never a calorie cut.
 'use strict';
+
+// ── auto-update (2026-12-16): if a newer version is online, reload once to get it (no more stuck old copies) ──
+const BUILD = 'h3';
+fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((v) => {
+  v = v.trim(); const q = new URLSearchParams(location.search);
+  if (v && v !== BUILD && q.get('v') !== v) { q.set('v', v); location.replace(location.pathname + '?' + q); }
+}).catch(() => {});
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const KEY = 'hsf-v1';
 const fresh = () => ({ onboarded: false, profile: null, coins: 0, xp: 0, streak: 0, best: 0, stage: 0, goodRun: 0, freezeWeek: '', lastDay: null,
