@@ -3,7 +3,7 @@
 'use strict';
 
 // ── auto-update (2026-12-16): if a newer version is online, reload once to get it (no more stuck old copies) ──
-const BUILD = 'h4';
+const BUILD = 'h5';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((v) => {
   v = v.trim(); const q = new URLSearchParams(location.search);
   if (v && v !== BUILD && q.get('v') !== v) { q.set('v', v); location.replace(location.pathname + '?' + q); }
@@ -898,10 +898,13 @@ new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
 // long side, bottom-centre at (300, 540). The JSONs point at the app's own pictures (../NAME.webp), so they are tiny.
 const LOT_CAPI = new Set(["astronaut", "banana", "basketball", "bodybuilder", "boxer", "cheer", "chef", "default", "detective", "dino", "gamer", "head", "ninja", "party", "punk", "robot", "runner", "santa", "snowboarder", "superhero", "surfer", "swimmer", "wave", "wizard", "yoga"]), LOT_IC = new Set(["box", "camera", "coin", "energy", "exercise", "flame", "level", "water"]);
 const LOT_IC_WHERE = '.act img.emo, .pill img, .ob-t img.emo, .ob-reward img, .hero-em img.emo';
+const LOT_FOOD = new Set(["apple", "banana", "beans", "blueberries", "burger", "butter", "cake", "carbs", "carrot", "cheese", "chili", "chocolate", "cocoa", "cookie", "corn", "cucumber", "curry", "egg", "fats", "fibre", "fish", "flatbread", "fries", "grapes", "icecream", "juice", "kebab", "milk", "orange", "pan", "pasta", "peanuts", "peas", "pizza", "popcorn", "porridge", "potato", "protein", "ramen", "salad", "sandwich", "soda", "steak", "stew", "strawberry", "sugar", "sushi", "toast", "tomato", "veg", "wrap"]);   // food + nutrient icons move wherever they are (not tiny ones in a line of text)
 const lotAnims = new Set();
+// only play the ones on screen (a food list can have 50 of them)
+const lotSeen = new IntersectionObserver((es) => es.forEach((e) => { const a = [...lotAnims].find((x) => x._box === e.target); e.target._off = !e.isIntersecting; if (a && a.isLoaded) e.isIntersecting ? a.play() : a.pause(); }));
 function lotFor(img) {
   const src = img.getAttribute('src') || '';
-  let m = src.match(/(?:^|\/)img\/ic\/([a-z]+)\.webp/); if (m) return LOT_IC.has(m[1]) && img.matches(LOT_IC_WHERE) ? 'ic-' + m[1] : null;
+  let m = src.match(/(?:^|\/)img\/ic\/([a-z]+)\.webp/); if (m) return (LOT_IC.has(m[1]) && img.matches(LOT_IC_WHERE)) || (LOT_FOOD.has(m[1]) && img.offsetWidth >= 14) ? 'ic-' + m[1] : null;
   m = src.match(/(?:^|\/)img\/([a-z]+)\.webp/); return m && LOT_CAPI.has(m[1]) ? m[1] : null;
 }
 function lotOver(img) {
@@ -922,12 +925,12 @@ function lotOver(img) {
   };
   place(); new ResizeObserver(place).observe(img);
   const anim = lottie.loadAnimation({ container: box, renderer: 'svg', loop: true, autoplay: true, path: `img/lottie/${n}.json?v=${BUILD}`, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' } });
-  anim._box = box; lotAnims.add(anim);
-  anim.addEventListener('DOMLoaded', () => { place(); img.style.visibility = 'hidden'; });
+  anim._box = box; lotAnims.add(anim); lotSeen.observe(box);
+  anim.addEventListener('DOMLoaded', () => { place(); img.style.visibility = 'hidden'; anim.goToAndPlay(Math.floor(Math.random() * anim.totalFrames), true); if (box._off) anim.pause(); });
   anim.addEventListener('data_failed', () => { box.remove(); lotAnims.delete(anim); img.style.visibility = ''; });
 }
 document.querySelectorAll('img').forEach(lotOver);
 new MutationObserver((ms) => {
-  lotAnims.forEach((a) => { if (!a._box.isConnected) { a.destroy(); lotAnims.delete(a); } });
+  lotAnims.forEach((a) => { if (!a._box.isConnected) { lotSeen.unobserve(a._box); a.destroy(); lotAnims.delete(a); } });
   for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) (el.tagName === 'IMG' ? [el] : el.querySelectorAll('img')).forEach(lotOver);
 }).observe(document.body, { childList: true, subtree: true });
