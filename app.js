@@ -3,7 +3,7 @@
 'use strict';
 
 // ── auto-update (2026-12-16): if a newer version is online, reload once to get it (no more stuck old copies) ──
-const BUILD = 'h3';
+const BUILD = 'h4';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((v) => {
   v = v.trim(); const q = new URLSearchParams(location.search);
   if (v && v !== BUILD && q.get('v') !== v) { q.set('v', v); location.replace(location.pathname + '?' + q); }
@@ -892,3 +892,42 @@ swapEmoji(document.body);
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
   if (n.nodeType === 1) swapEmoji(n); else if (n.nodeType === 3 && n.parentNode) swapEmoji(n.parentNode); } })
   .observe(document.body, { childList: true, subtree: true });
+
+// ── moving pictures (2026-12-16): LottieFiles loops made in Lottie Creator from these same pictures (img/lottie/*.json).
+// Each one is laid exactly over its <img> and the picture hides once the Lottie is ready. Scene 600x600, picture 400 px on its
+// long side, bottom-centre at (300, 540). The JSONs point at the app's own pictures (../NAME.webp), so they are tiny.
+const LOT_CAPI = new Set(["astronaut", "banana", "basketball", "bodybuilder", "boxer", "cheer", "chef", "default", "detective", "dino", "gamer", "head", "ninja", "party", "punk", "robot", "runner", "santa", "snowboarder", "superhero", "surfer", "swimmer", "wave", "wizard", "yoga"]), LOT_IC = new Set(["box", "camera", "coin", "energy", "exercise", "flame", "level", "water"]);
+const LOT_IC_WHERE = '.act img.emo, .pill img, .ob-t img.emo, .ob-reward img, .hero-em img.emo';
+const lotAnims = new Set();
+function lotFor(img) {
+  const src = img.getAttribute('src') || '';
+  let m = src.match(/(?:^|\/)img\/ic\/([a-z]+)\.webp/); if (m) return LOT_IC.has(m[1]) && img.matches(LOT_IC_WHERE) ? 'ic-' + m[1] : null;
+  m = src.match(/(?:^|\/)img\/([a-z]+)\.webp/); return m && LOT_CAPI.has(m[1]) ? m[1] : null;
+}
+function lotOver(img) {
+  if (img._lot || !window.lottie || img.closest('.still-lot')) return;
+  const n = lotFor(img); if (!n) return;
+  if (!img.complete || !img.naturalWidth) { img.addEventListener('load', () => lotOver(img), { once: true }); return; }
+  img._lot = 1;
+  const par = img.parentElement; if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+  const box = document.createElement('div'); box.className = 'still-lot'; img.after(box);
+  const place = () => {
+    const cs = getComputedStyle(img), px = (p) => parseFloat(cs[p]) || 0, nw = img.naturalWidth, nh = img.naturalHeight;
+    const cw = img.clientWidth - px('paddingLeft') - px('paddingRight'), ch = img.clientHeight - px('paddingTop') - px('paddingBottom');
+    if (cw <= 0 || ch <= 0) return;
+    const f = Math.min(cw / nw, ch / nh), dw = nw * f, dh = nh * f;
+    const x0 = img.offsetLeft + px('borderLeftWidth') + px('paddingLeft') + (cw - dw) / 2, y0 = img.offsetTop + px('borderTopWidth') + px('paddingTop') + (ch - dh) / 2;
+    const q = dw / (400 * nw / Math.max(nw, nh));
+    Object.assign(box.style, { width: 600 * q + 'px', height: 600 * q + 'px', left: x0 + dw / 2 - 300 * q + 'px', top: y0 + dh - 540 * q + 'px' });
+  };
+  place(); new ResizeObserver(place).observe(img);
+  const anim = lottie.loadAnimation({ container: box, renderer: 'svg', loop: true, autoplay: true, path: `img/lottie/${n}.json?v=${BUILD}`, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' } });
+  anim._box = box; lotAnims.add(anim);
+  anim.addEventListener('DOMLoaded', () => { place(); img.style.visibility = 'hidden'; });
+  anim.addEventListener('data_failed', () => { box.remove(); lotAnims.delete(anim); img.style.visibility = ''; });
+}
+document.querySelectorAll('img').forEach(lotOver);
+new MutationObserver((ms) => {
+  lotAnims.forEach((a) => { if (!a._box.isConnected) { a.destroy(); lotAnims.delete(a); } });
+  for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) (el.tagName === 'IMG' ? [el] : el.querySelectorAll('img')).forEach(lotOver);
+}).observe(document.body, { childList: true, subtree: true });

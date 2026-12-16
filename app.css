@@ -365,3 +365,7 @@ img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.
 .hold span { position: relative; }
 .top .adm { margin-left: auto; background: var(--gold); border: 1.5px solid #1C2024; border-radius: 999px; padding: 6px 12px; font: 800 13px Inter; color: #1C2024; box-shadow: 0 3px 0 var(--glow); }
 .top .adm + .gear { margin-left: 0; }
+
+/* moving pictures (Lottie loops laid over the img) */
+.still-lot { position: absolute; pointer-events: none; z-index: 2; } .still-lot svg { display: block; }
+.capi img.bounce + .still-lot { animation: bounce .6s ease; }
