@@ -369,3 +369,24 @@ img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.
 /* moving pictures (Lottie loops laid over the img) */
 .still-lot { position: absolute; pointer-events: none; z-index: 2; } .still-lot svg { display: block; }
 .capi img.bounce + .still-lot { animation: bounce .6s ease; }
+/* onboarding h6 (2026-12-16): shorter, softer — numbers in one card, a rewards page */
+.ob-minis { background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--glow); padding: 4px 14px; }
+.ob-mini { padding: 10px 0; } .ob-mini + .ob-mini { border-top: 1.5px dashed #d9dfd1; }
+.ob-mini-t { display: flex; align-items: center; gap: 10px; }
+.ob-mini-t > span { flex: 1; font-weight: 700; color: var(--mute); }
+.ob-mini-t b { font: 700 26px/1 Fredoka; min-width: 82px; text-align: center; } .ob-mini-t b i { font-style: normal; } .ob-mini-t b small { font-size: 13px; color: var(--mute); margin-left: 3px; }
+.ob-mini .nb { width: 34px; height: 34px; font-size: 20px; }
+.ob-mini input[type=range] { width: 100%; margin: 8px 0 0; height: 18px; }
+.ob .grid2 { gap: 8px; }
+.ob-earns { padding: 6px 14px; margin: 0; }
+.ob-earn { display: flex; align-items: center; gap: 12px; padding: 9px 0; font-weight: 700; }
+.ob-earn + .ob-earn { border-top: 1.5px dashed #d9dfd1; }
+.ob-earn > img { width: 34px; height: 34px; } .ob-earn span { flex: 1; }
+.ob-earn b { display: flex; align-items: center; gap: 4px; background: #FFF4D2; border: 1.5px solid var(--ink); border-radius: 99px; padding: 3px 10px 3px 5px; font: 600 15px Fredoka; }
+.ob-earn b img { width: 20px; height: 20px; }
+.ob-spend { margin: 0; padding: 12px 14px; } .ob-spend > b { font: 600 16px Fredoka; }
+.ob-fits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; align-items: stretch; }
+.ob-fits img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--soft); border-radius: 14px; padding: 4px; }
+.ob-deal { display: grid; place-items: center; text-align: center; background: var(--gold); border: 1.5px solid var(--ink); border-radius: 14px; font: 600 13px/1.15 Fredoka; color: #1C2024; transform: rotate(-4deg); }
+.ob-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.ob .f .mute { color: #E4EDD9; font-weight: 600; font-size: 13px; }

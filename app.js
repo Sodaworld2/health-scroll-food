@@ -3,7 +3,7 @@
 'use strict';
 
 // ── auto-update (2026-12-16): if a newer version is online, reload once to get it (no more stuck old copies) ──
-const BUILD = 'h5';
+const BUILD = 'h6';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((v) => {
   v = v.trim(); const q = new URLSearchParams(location.search);
   if (v && v !== BUILD && q.get('v') !== v) { q.set('v', v); location.replace(location.pathname + '?' + q); }
@@ -240,15 +240,12 @@ function home() {
       <div class="bubble">${esc(capiLine(c))}</div></div>
     <div class="acts3"><button class="act a-food" onclick="addFood()"><span>📸</span>food</button><button class="act a-ex" onclick="camReps()"><span>💪</span>exercise</button><button class="act a-water" onclick="addCup(1,this);toast('+1 cup of water 💧');show()"><span>💧</span>+1 water</button></div>
     <div class="card eat"><div class="eat-top"><div><span class="mute">${minor() ? 'energy eaten' : 'calories eaten'}</span><div class="eat-n"><b>${r0(t.kcal).toLocaleString()}</b> / ${T.kcal.toLocaleString()}</div></div>
-        <button class="eat-plus" onclick="addFood()" aria-label="add food">+</button></div>
+</div>
       <div class="bar big"><i style="width:${frac(t.kcal, T.kcal) * 100}%"></i></div>
       <div class="mbars">${mbar('protein', t.p, T.p, '#E86A5C')}${mbar('carbs', t.c, T.c, '#F5C443')}${mbar('fat', t.f, T.f, '#7AA6E8')}</div>
-      <div class="eat-row"><span>💧 <b>${d.water}/${T.water}</b> cups</span><span>💪 <b>${exMins}/${T.exMins}</b> min</span><span>👟 <b>${(d.steps || 0).toLocaleString()}</b></span></div></div>
+      <div class="eat-row"><span>💧 <b>${d.water}/${T.water}</b> cups</span><span>💪 <b>${exMins}/${T.exMins}</b> min</span></div></div>
     <div class="card"><h3>🍽️ today's food <span class="r">${d.meals.length} logged</span></h3>${mealCards(d)}</div>
-    <div class="card"><h3>⚔️ daily quests <span class="r">+30 coins each</span></h3>${todaysQuests().map((q) => `<div class="quest${d.quests.includes(q[0]) ? ' done' : ''}"><span class="q-ic">${q[1]}</span>${q[2]}<span class="r">${d.quests.includes(q[0]) ? '✓' : '+30'}</span></div>`).join('')}</div>
-    <details class="card fold"><summary><h3>✅ all my good amounts <span class="r">${c.items.filter((i) => i[4] >= .99).length}/${c.items.length} ▾</span></h3></summary>
-      ${c.items.map(([id, em, name, val, f]) => `<div class="check ${f >= .99 ? 'ok' : f >= .5 ? 'mid' : ''}"><span class="ic">${f >= .99 ? '✓' : em}</span><div style="flex:1">${name}<div class="bar"><i style="width:${f * 100}%"></i></div></div><span class="v">${val}</span></div>`).join('')}
-      <p class="mute" style="margin:8px 0 0">${minor() ? "you're growing, so there's no calorie cutting here: just good amounts of everything 🌱" : 'ranges come from your age, height, weight and activity'}${T.burned ? ` · exercise added ${T.burned} kcal to refuel` : ''}</p></details>
+    <div class="card"><h3>⚔️ daily quests <span class="r">+30 each</span></h3>${todaysQuests().map((q) => `<div class="quest${d.quests.includes(q[0]) ? ' done' : ''}"><span class="q-ic">${q[1]}</span>${q[2]}<span class="r">${d.quests.includes(q[0]) ? '✓' : '+30'}</span></div>`).join('')}</div>
 `;
   $('#capi').onclick = () => { $('#capi').classList.remove('bounce'); void $('#capi').offsetWidth; $('#capi').classList.add('bounce'); sfx('pop'); };
 }
@@ -267,6 +264,9 @@ function logTab() {
       <button class="act a-ex wide" onclick="camReps()"><span>💪</span>start exercise</button></div>
     <div class="card"><h3>👟 steps <span class="r">goal ${S.stepGoal.toLocaleString()}</span></h3>
       <div class="row"><input id="steps" type="number" inputmode="numeric" placeholder="steps today" value="${d.steps || ''}"><button class="btn small go" onclick="setSteps()">save</button><button class="btn small" onclick="syncHealth()">❤️ sync</button></div></div>
+    <details class="card fold"><summary><h3>✅ all my good amounts <span class="r">${c.items.filter((i) => i[4] >= .99).length}/${c.items.length} ▾</span></h3></summary>
+      ${c.items.map(([id, em, name, val, f]) => `<div class="check ${f >= .99 ? 'ok' : f >= .5 ? 'mid' : ''}"><span class="ic">${f >= .99 ? '✓' : em}</span><div style="flex:1">${name}<div class="bar"><i style="width:${f * 100}%"></i></div></div><span class="v">${val}</span></div>`).join('')}
+      <p class="mute" style="margin:8px 0 0">${minor() ? "you're growing, so there's no calorie cutting here: just good amounts of everything 🌱" : 'ranges come from your age, height, weight and activity'}${T.burned ? ` · exercise added ${T.burned} kcal to refuel` : ''}</p></details>
     ${!minor() ? `<div class="card"><h3>⚖️ weight <span class="r">optional</span></h3><div class="row"><input id="wt" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button class="btn small go" onclick="addWeight()">save</button></div></div>` : ''}`;
 }
 // food + exercise as big tappable cards (home + log)
@@ -752,30 +752,36 @@ function onboard() {
   const opt = (attr, val, on, em, l, s) => `<button class="opt${on ? ' on' : ''}" data-${attr}="${val}"><span>${em}</span><div>${l}${s ? `<small>${s}</small>` : ''}</div><i class="tick"></i></button>`;
   const num = (id, val, unit, min, max) => `<div class="ob-num"><button class="nb" data-nb="${id}" data-d="-1" aria-label="less">−</button><div><b id="${id}v">${val}</b><span>${unit}</span></div><button class="nb" data-nb="${id}" data-d="1" aria-label="more">+</button></div>
     <input type="range" id="${id}" min="${min}" max="${max}" value="${val}">`;
+  // one row per number: label, − value +, and a thin slider under it (hold − or + to go fast)
+  const mini = (id, label, val, unit, min, max) => `<div class="ob-mini"><div class="ob-mini-t"><span>${label}</span><button class="nb" data-nb="${id}" data-d="-1" aria-label="less">−</button><b><i id="${id}v">${val}</i><small>${unit}</small></b><button class="nb" data-nb="${id}" data-d="1" aria-label="more">+</button></div>
+    <input type="range" id="${id}" min="${min}" max="${max}" value="${val}"></div>`;
+  const earnRow = (ic, l, c) => `<div class="ob-earn"><img class="emo" src="img/ic/${ic}.webp?v=ic3" alt=""><span>${l}</span><b><img src="img/ic/coin.webp?v=ic3" alt="">${c}</b></div>`;
   const pages = [
-    () => `<div class="ob-hello"><img src="img/party.webp" alt=""><h1>health scroll <span>food</span></h1><p>eat well, move, earn coins,<br>swap them for real discounts</p></div>
+    () => `<div class="ob-hello"><img src="img/party.webp" alt=""><h1>health scroll <span>food</span></h1><p>eat well, earn coins, swap them for real stuff</p></div>
       ${say("hi! i'm capi 👋 what should i call you?", 'wave')}<input id="nm" placeholder="your first name" value="${esc(P0.name)}" autocomplete="off">`,
-    () => `${say(`nice to meet you${hi}! how old are you?`)}${num('age', P0.age, 'years', 13, 80)}
+    () => `${say(`nice to meet you${hi}! tell me about you`)}
       <div class="grid3">${[['boy', '👦', 'boy'], ['girl', '👧', 'girl'], ['other', '🙂', 'other']].map(([k, e, l]) => `<button class="opt mini-opt${P0.sex === k ? ' on' : ''}" data-sex="${k}"><span>${e}</span>${l}</button>`).join('')}</div>
-      ${P0.age < 18 ? `<p class="ob-note">🌱 you're still growing, so there's no dieting here: just good amounts of everything</p>` : ''}`,
-    () => `${say('how tall are you, and how much do you weigh?')}${num('h', P0.h, 'cm', 130, 210)}${num('w', P0.w, 'kg', 30, 160)}
-      <p class="ob-note">only used to work out your amounts${P0.age < 18 ? '. your weight is never shown in the app' : ''}</p>`,
+      <div class="ob-minis">${mini('age', 'age', P0.age, 'yrs', 13, 80)}${mini('h', 'height', P0.h, 'cm', 130, 210)}${mini('w', 'weight', P0.w, 'kg', 30, 160)}</div>
+      <p class="ob-note">${P0.age < 18 ? "🌱 you're still growing: no dieting here, and your weight is never shown" : 'only used to work out your amounts'}</p>`,
     () => `${say("what's your main goal?", 'cheer')}${goals.map(([k, e, l, s]) => opt('goal', k, P0.goal === k, e, l, s)).join('')}`,
-    () => `${say('how much do you move in a week?', 'cheer')}${[['🛋️', 'not much', 'mostly sitting'], ['🚶', 'a bit', 'walking, PE once or twice'], ['🏃', 'quite a lot', 'sport 3–4 times a week'], ['🏆', 'loads', 'training most days']]
-      .map(([e, l, s], i) => opt('act', i, P0.act === i, e, l, s)).join('')}`,
-    () => `${say("last one! anything you don't eat? skip if nothing", 'cheer')}<div class="ob-chips">${['veggie', 'no nuts', 'no dairy', 'no gluten', 'halal'].map((d) => `<button class="chip${P0.diet.includes(d) ? ' on' : ''}" data-diet="${d}">${d}</button>`).join('')}</div>
-      <label class="f">foods you love (optional)</label><input id="lk" placeholder="e.g. pasta, chicken, berries" value="${esc(P0.likes)}">`,
+    () => `${say('how much do you move?', 'cheer')}<div class="grid2">${[['🛋️', 'not much'], ['🚶', 'a bit'], ['🏃', 'quite a lot'], ['🏆', 'loads']]
+      .map(([e, l], i) => `<button class="opt mini-opt${P0.act === i ? ' on' : ''}" data-act="${i}"><span>${e}</span>${l}</button>`).join('')}</div>
+      <label class="f">anything you don't eat? <span class="mute">skip if nothing</span></label>
+      <div class="ob-chips">${['veggie', 'no nuts', 'no dairy', 'no gluten', 'halal'].map((d) => `<button class="chip${P0.diet.includes(d) ? ' on' : ''}" data-diet="${d}">${d}</button>`).join('')}</div>`,
+    () => `${say('the fun part: good food = coins!', 'party')}
+      <div class="card ob-earns">${earnRow('camera', 'snap a good meal', '+40')}${earnRow('water', 'drink your water', '+20')}${earnRow('exercise', 'move with capi', '+50')}${earnRow('flame', 'good day streak', '+50')}</div>
+      <div class="card ob-spend"><b>spend them on</b><div class="ob-fits">${['ninja', 'astronaut', 'wizard'].map((o) => `<img src="img/${o}.webp" alt="">`).join('')}<div class="ob-deal">real<br>shop<br>deals</div></div></div>`,
     () => planPage(),
   ];
   const last = pages.length - 1;
   function planPage() {
     if (!obBuilt) return `<div class="ob-build"><img src="img/chef.webp" alt=""><h2>capi is making your plan…</h2><div class="ob-pct"><b id="pct">0</b>%</div><div class="bar big"><i id="pbar" style="width:0"></i></div>
-      <div class="ob-steps">${['working out your amounts', 'setting your water goal', 'picking your daily quests', 'filling your reward chest'].map((s) => `<div>${s}<i></i></div>`).join('')}</div></div>`;
+      <div class="ob-steps">${['working out your amounts', 'picking your daily quests', 'filling your reward chest'].map((s) => `<div>${s}<i></i></div>`).join('')}</div></div>`;
     S.profile = { ...P0, athlete: P0.act === 3 || P0.goal === 'sport' }; const T = targets();
     const tile = (em, l, val, u) => `<div class="ob-t"><span>${em}</span><b>${val}<small>${u}</small></b><small>${l}</small></div>`;
     return `<div class="ob-ready"><img src="img/party.webp" alt=""><h2>your plan is ready${hi}!</h2><p class="mute">${minor() ? 'growing bodies need enough food: no cutting, just good amounts' : 'from your age, height, weight and activity'}</p></div>
-      <div class="ob-tiles">${tile('⚡', minor() ? 'energy' : 'calories', T.kcal.toLocaleString(), '')}${tile('🍗', 'protein', T.p, 'g')}${tile('🍚', 'carbs', T.c, 'g')}${tile('🥑', 'fat', T.f, 'g')}${tile('💧', 'water', T.water, ' cups')}${tile('🥦', 'fruit & veg', 5, ' a day')}</div>
-      <div class="ob-reward"><img src="img/ic/coin.webp?v=ic3" alt=""><div><b>every good meal = coins</b><small>spend them on outfits for capi and real shop discounts</small></div></div>`;
+      <div class="ob-tiles">${tile('⚡', minor() ? 'energy' : 'calories', T.kcal.toLocaleString(), '')}${tile('🍗', 'protein', T.p, 'g')}${tile('💧', 'water', T.water, ' cups')}</div>
+      <div class="ob-reward"><img src="img/ic/box.webp?v=ic3" alt=""><div><b>welcome gift: 50 coins</b><small>they land in your wallet when you start</small></div></div>`;
   }
   const building = ob === last && !obBuilt;
   v.innerHTML = `<div class="ob${ob === 0 ? ' first' : ''}">
@@ -788,11 +794,16 @@ function onboard() {
     const setV = (val) => { const was = P0.age < 18; P0[id] = Math.max(+el.min, Math.min(+el.max, val)); el.value = P0[id]; $('#' + id + 'v').textContent = P0[id]; if (id === 'age' && was !== P0.age < 18) onboard(); };
     el.oninput = () => setV(+el.value); el._set = setV;
   }
+  $$('.nb', v).forEach((b) => {   // hold − or + and the number runs
+    let t = 0; const stop = () => { clearTimeout(t); clearInterval(t); };
+    b.onpointerdown = () => { t = setTimeout(() => { b._held = true; t = setInterval(() => { const el = $('#' + b.dataset.nb); el._set(+el.value + +b.dataset.d); }, 60); }, 350); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  });
   if (building) {   // the "making your plan" moment: 2.4 s, then the plan
     let p = 0; const rows = $$('.ob-steps div', v);
     const tick = setInterval(() => {
       p = Math.min(100, p + 3); const pc = $('#pct'); if (!pc) return clearInterval(tick);
-      pc.textContent = p; $('#pbar').style.width = p + '%'; rows.forEach((r, i) => r.classList.toggle('ok', p >= (i + 1) * 24));
+      pc.textContent = p; $('#pbar').style.width = p + '%'; rows.forEach((r, i) => r.classList.toggle('ok', p >= (i + 1) * 32));
       if (p >= 100) { clearInterval(tick); sfx('good'); setTimeout(() => { obBuilt = true; onboard(); }, 350); }
     }, 70);
   }
@@ -813,7 +824,7 @@ function onboard() {
   }
   v.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || S.onboarded) return;
-    if (b.dataset.nb) { const el = $('#' + b.dataset.nb); el._set(+el.value + +b.dataset.d); sfx('tap'); return; }
+    if (b.dataset.nb) { if (!b._held) { const el = $('#' + b.dataset.nb); el._set(+el.value + +b.dataset.d); sfx('tap'); } b._held = false; return; }
     if (b.dataset.sex) { P0.sex = b.dataset.sex; sfx('tap'); onboard(); }
     if (b.dataset.goal) { P0.goal = b.dataset.goal; sfx('tap'); onboard(); }
     if (b.dataset.act) { P0.act = +b.dataset.act; sfx('tap'); onboard(); }
@@ -821,7 +832,6 @@ function onboard() {
     if (b.id === 'bk') { if (ob === last) obBuilt = false; ob--; onboard(); }
     if (b.id === 'nx') {
       if ($('#nm')) P0.name = $('#nm').value.trim().slice(0, 20);
-      if ($('#lk')) P0.likes = $('#lk').value.trim();
       sfx('tap'); ob++; onboard();
     }
   };
