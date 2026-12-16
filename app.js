@@ -225,16 +225,20 @@ function capiLine(c) {
 }
 function home() {
   const c = checklist(), T = c.T, t = c.t, d = c.d;
-  const mini = (lbl, v, g, col, unit) => `<div class="mini">${ring(v / g, 46, 6, col, '#e3e8dc')}<b>${r0(v)}${unit}</b><span>${lbl}</span></div>`;
-  $('#view').innerHTML = `${topBar()}
-    <div class="hero"><div class="ring">${ring(c.score / 100, 120, 12, c.score >= 80 ? '#F5C443' : '#fff')}<div class="mid"><b>${c.score}</b><span>today's score</span></div></div>
-      <div class="capi"><img id="capi" src="${capiImg()}" alt="capi"><br><span class="stage">${STAGES[S.stage]}</span></div></div>
-    <div class="bubble">${esc(capiLine(c))}</div>
+  const exMins = d.ex.reduce((a, e) => a + e.mins, 0);
+  const mbar = (lbl, v, g, col) => `<div class="mb"><div class="mb-t"><span>${lbl}</span><b>${r0(v)}<small>/${g}g</small></b></div><div class="bar"><i style="width:${frac(v, g) * 100}%;background:${col}"></i></div></div>`;
+  $('#view').innerHTML = `<div class="hhero">${topBar()}
+      <div class="hero"><div class="ring">${ring(c.score / 100, 120, 12, c.score >= 80 ? '#F5C443' : '#fff')}<div class="mid"><b>${c.score}</b><span>today's score</span></div></div>
+        <div class="capi"><img id="capi" src="${capiImg()}" alt="capi"><br><span class="stage">${STAGES[S.stage]}</span></div></div>
+      <div class="bubble">${esc(capiLine(c))}</div></div>
     <div class="acts3"><button class="act a-food" onclick="addFood()"><span>📸</span>food</button><button class="act a-ex" onclick="camReps()"><span>💪</span>exercise</button><button class="act a-water" onclick="addCup(1,this);toast('+1 cup of water 💧');show()"><span>💧</span>+1 water</button></div>
-    <div class="minis">${mini('protein', t.p, T.p, '#30A46C', 'g')}${mini('carbs', t.c, T.c, '#F5C443', 'g')}${mini('fat', t.f, T.f, '#FFB259', 'g')}${mini('water', d.water, T.water, '#4A90E2', '')}</div>
-    <div class="card"><h3>🍽️ today's food <span class="r">${r0(t.kcal)} kcal</span></h3>${mealCards(d)}</div>
-    <div class="card"><h3>💪 today's moves <span class="r">${d.ex.reduce((a, e) => a + e.mins, 0)} / ${T.exMins} min</span></h3>${exCards(d)}</div>
-    <div class="card"><h3>⚔️ daily quests <span class="r">+30 each</span></h3>${todaysQuests().map((q) => `<div class="quest${d.quests.includes(q[0]) ? ' done' : ''}"><span class="q-ic">${q[1]}</span>${q[2]}<span class="r">${d.quests.includes(q[0]) ? '✓' : '+30'}</span></div>`).join('')}</div>
+    <div class="card eat"><div class="eat-top"><div><span class="mute">${minor() ? 'energy eaten' : 'calories eaten'}</span><div class="eat-n"><b>${r0(t.kcal).toLocaleString()}</b> / ${T.kcal.toLocaleString()}</div></div>
+        <button class="eat-plus" onclick="addFood()" aria-label="add food">+</button></div>
+      <div class="bar big"><i style="width:${frac(t.kcal, T.kcal) * 100}%"></i></div>
+      <div class="mbars">${mbar('protein', t.p, T.p, '#E86A5C')}${mbar('carbs', t.c, T.c, '#F5C443')}${mbar('fat', t.f, T.f, '#7AA6E8')}</div>
+      <div class="eat-row"><span>💧 <b>${d.water}/${T.water}</b> cups</span><span>💪 <b>${exMins}/${T.exMins}</b> min</span><span>👟 <b>${(d.steps || 0).toLocaleString()}</b></span></div></div>
+    <div class="card"><h3>🍽️ today's food <span class="r">${d.meals.length} logged</span></h3>${mealCards(d)}</div>
+    <div class="card"><h3>⚔️ daily quests <span class="r">+30 coins each</span></h3>${todaysQuests().map((q) => `<div class="quest${d.quests.includes(q[0]) ? ' done' : ''}"><span class="q-ic">${q[1]}</span>${q[2]}<span class="r">${d.quests.includes(q[0]) ? '✓' : '+30'}</span></div>`).join('')}</div>
     <details class="card fold"><summary><h3>✅ all my good amounts <span class="r">${c.items.filter((i) => i[4] >= .99).length}/${c.items.length} ▾</span></h3></summary>
       ${c.items.map(([id, em, name, val, f]) => `<div class="check ${f >= .99 ? 'ok' : f >= .5 ? 'mid' : ''}"><span class="ic">${f >= .99 ? '✓' : em}</span><div style="flex:1">${name}<div class="bar"><i style="width:${f * 100}%"></i></div></div><span class="v">${val}</span></div>`).join('')}
       <p class="mute" style="margin:8px 0 0">${minor() ? "you're growing, so there's no calorie cutting here: just good amounts of everything 🌱" : 'ranges come from your age, height, weight and activity'}${T.burned ? ` · exercise added ${T.burned} kcal to refuel` : ''}</p></details>
@@ -712,59 +716,91 @@ function settings() {
 }
 let confirmReset = false;
 
-// ── onboarding: Capi walks you through (under 1 minute) ──
-let ob = 0, P0 = null;
+// ── onboarding (2026-12-16, soft BitePal-style but short): Capi asks 6 quick things, builds your plan, you hold to start ──
+let ob = 0, P0 = null, obBuilt = false;
 function onboard() {
   P0 ||= S.profile ? { ...S.profile, diet: [...S.profile.diet] } : { name: '', age: 14, sex: 'boy', h: 165, w: 55, goal: 'healthy', act: 1, diet: [], likes: '' };
-  const v = $('#view'), steps = 6;
-  const say = (t, img = 'wave') => `<div class="capi-say"><img src="img/${img}.webp" alt=""><div class="bubble">${t}</div></div>`;
-  const dots = `<div class="dots">${Array.from({ length: steps }, (_, i) => `<i class="${i === ob ? 'on' : ''}"></i>`).join('')}</div>`;
-  const nav = (label = 'next') => `<div class="spacer"></div><button class="btn go" id="nx">${label}</button>${ob ? '<button class="btn" id="bk" style="margin-top:10px;background:none;border:0;box-shadow:none;color:#fff">back</button>' : ''}`;
+  const v = $('#view');
   const goals = P0.age < 18
     ? [['healthy', '🥦', 'eat healthier', 'good amounts of everything'], ['energy', '⚡', 'more energy', 'for school and sport'], ['muscle', '💪', 'get stronger', 'more protein for muscles'], ['sport', '⚽', 'better at sport', 'fuel for training']]
     : [['healthy', '🥦', 'eat healthier', 'good amounts of everything'], ['lose', '📉', 'lose weight', 'a gentle, safe deficit'], ['keep', '⚖️', 'keep my weight', 'stay where you are'], ['muscle', '💪', 'build muscle', 'more protein'], ['gain', '📈', 'gain weight', 'a gentle surplus']];
   if (!goals.some((g) => g[0] === P0.goal)) P0.goal = 'healthy';
-  const html = [
-    () => `${dots}<h1 style="margin-top:20px">health scroll food</h1><p class="sub" style="font-size:18px">healthy yet?</p>
-      <img src="img/party.webp" style="width:190px;margin:0 auto" alt="">${say("hi! i'm capi 👋 eat well and move, earn coins, and swap them for real discounts. let's set you up in under a minute!")}
-      <label class="f" style="color:#fff">what should i call you?</label><input id="nm" placeholder="your first name (optional)" value="${esc(P0.name)}">${nav("let's go!")}`,
-    () => `${dots}${say('how old are you? this sets your healthy ranges', 'head')}<div class="slider-val"><span id="av">${P0.age}</span> years</div>
-      <input type="range" id="age" min="13" max="80" value="${P0.age}"><div class="grid3">${[['boy', '👦 boy'], ['girl', '👧 girl'], ['other', '🙂 other']].map(([k, l]) => `<button class="chip${P0.sex === k ? ' on' : ''}" data-sex="${k}" style="justify-content:center">${l}</button>`).join('')}</div>
-      <p class="sub">${P0.age < 18 ? "you're still growing, so there's no dieting here: just good amounts of everything 🌱" : ''}</p>${nav()}`,
-    () => `${dots}${say('how tall are you, and how much do you weigh?', 'head')}<div class="slider-val"><span id="hv">${P0.h}</span> cm</div><input type="range" id="h" min="130" max="210" value="${P0.h}">
-      <div class="slider-val"><span id="wv">${P0.w}</span> kg</div><input type="range" id="w" min="30" max="160" value="${P0.w}"><p class="sub">only used to work out your amounts. ${P0.age < 18 ? 'your weight is never shown in the app' : ''}</p>${nav()}`,
-    () => `${dots}${say("what's your goal?", 'cheer')}${goals.map(([k, e, l, s]) => `<button class="opt${P0.goal === k ? ' on' : ''}" data-goal="${k}"><span>${e}</span><div>${l}<small>${s}</small></div></button>`).join('')}${nav()}`,
-    () => `${dots}${say('how much do you move in a week?', 'cheer')}${[['🛋️', 'not much', 'mostly sitting'], ['🚶', 'a bit', 'walking, PE once or twice'], ['🏃', 'quite a lot', 'sport 3–4 times a week'], ['🏆', 'loads', 'training most days']]
-      .map(([e, l, s], i) => `<button class="opt${P0.act === i ? ' on' : ''}" data-act="${i}"><span>${e}</span><div>${l}<small>${s}</small></div></button>`).join('')}${nav()}`,
-    () => `${dots}${say('last one! anything you don\'t eat? (for your meal plans)', 'cheer')}<div>${['veggie', 'no nuts', 'no dairy', 'no gluten', 'halal'].map((d) => `<button class="chip${P0.diet.includes(d) ? ' on' : ''}" data-diet="${d}">${d}</button>`).join('')}</div>
-      <label class="f" style="color:#fff">foods you love (optional)</label><input id="lk" placeholder="e.g. pasta, chicken, berries" value="${esc(P0.likes)}">${nav('finish ✨')}`,
+  const hi = P0.name ? `, ${esc(P0.name)}` : '';
+  const say = (t, img = 'head') => `<div class="ob-say"><img src="img/${img}.webp" alt=""><div class="bubble">${t}</div></div>`;
+  const opt = (attr, val, on, em, l, s) => `<button class="opt${on ? ' on' : ''}" data-${attr}="${val}"><span>${em}</span><div>${l}${s ? `<small>${s}</small>` : ''}</div><i class="tick"></i></button>`;
+  const num = (id, val, unit, min, max) => `<div class="ob-num"><button class="nb" data-nb="${id}" data-d="-1" aria-label="less">−</button><div><b id="${id}v">${val}</b><span>${unit}</span></div><button class="nb" data-nb="${id}" data-d="1" aria-label="more">+</button></div>
+    <input type="range" id="${id}" min="${min}" max="${max}" value="${val}">`;
+  const pages = [
+    () => `<div class="ob-hello"><img src="img/party.webp" alt=""><h1>health scroll <span>food</span></h1><p>eat well, move, earn coins,<br>swap them for real discounts</p></div>
+      ${say("hi! i'm capi 👋 what should i call you?", 'wave')}<input id="nm" placeholder="your first name" value="${esc(P0.name)}" autocomplete="off">`,
+    () => `${say(`nice to meet you${hi}! how old are you?`)}${num('age', P0.age, 'years', 13, 80)}
+      <div class="grid3">${[['boy', '👦', 'boy'], ['girl', '👧', 'girl'], ['other', '🙂', 'other']].map(([k, e, l]) => `<button class="opt mini-opt${P0.sex === k ? ' on' : ''}" data-sex="${k}"><span>${e}</span>${l}</button>`).join('')}</div>
+      ${P0.age < 18 ? `<p class="ob-note">🌱 you're still growing, so there's no dieting here: just good amounts of everything</p>` : ''}`,
+    () => `${say('how tall are you, and how much do you weigh?')}${num('h', P0.h, 'cm', 130, 210)}${num('w', P0.w, 'kg', 30, 160)}
+      <p class="ob-note">only used to work out your amounts${P0.age < 18 ? '. your weight is never shown in the app' : ''}</p>`,
+    () => `${say("what's your main goal?", 'cheer')}${goals.map(([k, e, l, s]) => opt('goal', k, P0.goal === k, e, l, s)).join('')}`,
+    () => `${say('how much do you move in a week?', 'cheer')}${[['🛋️', 'not much', 'mostly sitting'], ['🚶', 'a bit', 'walking, PE once or twice'], ['🏃', 'quite a lot', 'sport 3–4 times a week'], ['🏆', 'loads', 'training most days']]
+      .map(([e, l, s], i) => opt('act', i, P0.act === i, e, l, s)).join('')}`,
+    () => `${say("last one! anything you don't eat? skip if nothing", 'cheer')}<div class="ob-chips">${['veggie', 'no nuts', 'no dairy', 'no gluten', 'halal'].map((d) => `<button class="chip${P0.diet.includes(d) ? ' on' : ''}" data-diet="${d}">${d}</button>`).join('')}</div>
+      <label class="f">foods you love (optional)</label><input id="lk" placeholder="e.g. pasta, chicken, berries" value="${esc(P0.likes)}">`,
+    () => planPage(),
   ];
-  v.innerHTML = `<div class="ob">${html[ob]()}</div>`;
-  const bind = (id, key, out) => { const el = $('#' + id); if (el) el.oninput = () => { P0[key] = +el.value; $('#' + out).textContent = el.value; if (key === 'age' && (P0.age < 18) !== (+el.dataset.was < 18)) { el.dataset.was = el.value; onboard(); $('#age').focus(); } }; };
-  bind('age', 'age', 'av'); bind('h', 'h', 'hv'); bind('w', 'w', 'wv'); if ($('#age')) $('#age').dataset.was = P0.age;
+  const last = pages.length - 1;
+  function planPage() {
+    if (!obBuilt) return `<div class="ob-build"><img src="img/chef.webp" alt=""><h2>capi is making your plan…</h2><div class="ob-pct"><b id="pct">0</b>%</div><div class="bar big"><i id="pbar" style="width:0"></i></div>
+      <div class="ob-steps">${['working out your amounts', 'setting your water goal', 'picking your daily quests', 'filling your reward chest'].map((s) => `<div>${s}<i></i></div>`).join('')}</div></div>`;
+    S.profile = { ...P0, athlete: P0.act === 3 || P0.goal === 'sport' }; const T = targets();
+    const tile = (em, l, val, u) => `<div class="ob-t"><span>${em}</span><b>${val}<small>${u}</small></b><small>${l}</small></div>`;
+    return `<div class="ob-ready"><img src="img/party.webp" alt=""><h2>your plan is ready${hi}!</h2><p class="mute">${minor() ? 'growing bodies need enough food: no cutting, just good amounts' : 'from your age, height, weight and activity'}</p></div>
+      <div class="ob-tiles">${tile('⚡', minor() ? 'energy' : 'calories', T.kcal.toLocaleString(), '')}${tile('🍗', 'protein', T.p, 'g')}${tile('🍚', 'carbs', T.c, 'g')}${tile('🥑', 'fat', T.f, 'g')}${tile('💧', 'water', T.water, ' cups')}${tile('🥦', 'fruit & veg', 5, ' a day')}</div>
+      <div class="ob-reward"><img src="img/ic/coin.webp?v=ic3" alt=""><div><b>every good meal = coins</b><small>spend them on outfits for capi and real shop discounts</small></div></div>`;
+  }
+  const building = ob === last && !obBuilt;
+  v.innerHTML = `<div class="ob${ob === 0 ? ' first' : ''}">
+    ${ob && !building ? `<div class="ob-top"><button class="ob-back" id="bk" aria-label="back">‹</button><div class="ob-bar"><i style="width:${ob / last * 100}%"></i></div></div>` : ''}
+    ${pages[ob]()}<div class="spacer"></div>
+    ${building ? '' : ob === last ? `<button class="hold" id="hold"><i></i><span>press and hold to start ✨</span></button>` : `<button class="btn go" id="nx">${ob === 0 ? "let's go" : ob === last - 1 ? 'make my plan' : 'continue'} ›</button>`}</div>`;
+  // numbers: slider or − / +
+  for (const id of ['age', 'h', 'w']) {
+    const el = $('#' + id); if (!el) continue;
+    const setV = (val) => { const was = P0.age < 18; P0[id] = Math.max(+el.min, Math.min(+el.max, val)); el.value = P0[id]; $('#' + id + 'v').textContent = P0[id]; if (id === 'age' && was !== P0.age < 18) onboard(); };
+    el.oninput = () => setV(+el.value); el._set = setV;
+  }
+  if (building) {   // the "making your plan" moment: 2.4 s, then the plan
+    let p = 0; const rows = $$('.ob-steps div', v);
+    const tick = setInterval(() => {
+      p = Math.min(100, p + 3); const pc = $('#pct'); if (!pc) return clearInterval(tick);
+      pc.textContent = p; $('#pbar').style.width = p + '%'; rows.forEach((r, i) => r.classList.toggle('ok', p >= (i + 1) * 24));
+      if (p >= 100) { clearInterval(tick); sfx('good'); setTimeout(() => { obBuilt = true; onboard(); }, 350); }
+    }, 70);
+  }
+  const hold = $('#hold');
+  if (hold) {   // hold for 1 second to commit (like a promise to capi)
+    let t0 = 0, raf = 0; const fill = $('i', hold);
+    const stop = () => { cancelAnimationFrame(raf); t0 = 0; fill.style.width = '0'; };
+    const step = () => { const f = Math.min(1, (performance.now() - t0) / 1000); fill.style.width = f * 100 + '%'; if (f < 1) raf = requestAnimationFrame(step); else finish(); };
+    hold.onpointerdown = (e) => { e.preventDefault(); t0 = performance.now(); sfx('tap'); raf = requestAnimationFrame(step); };
+    hold.onpointerup = hold.onpointerleave = hold.onpointercancel = stop;
+    hold.oncontextmenu = (e) => e.preventDefault();
+  }
+  function finish() {
+    const first = !S.best && !S.coins && !S.xp;
+    S.profile = { ...P0, athlete: P0.act === 3 || P0.goal === 'sport' }; S.onboarded = true; P0 = null; ob = 0; obBuilt = false; v.onclick = null; save(); rollover();
+    confetti(60); sfx('level'); show('home');
+    if (first) setTimeout(() => earn(50, "welcome gift from capi 🎉"), 500);
+  }
   v.onclick = (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.sex) { P0.sex = b.dataset.sex; onboard(); }
-    if (b.dataset.goal) { P0.goal = b.dataset.goal; onboard(); }
-    if (b.dataset.act) { P0.act = +b.dataset.act; onboard(); }
-    if (b.dataset.diet) { P0.diet = P0.diet.includes(b.dataset.diet) ? P0.diet.filter((x) => x !== b.dataset.diet) : [...P0.diet, b.dataset.diet]; onboard(); }
-    if (b.id === 'bk') { ob--; onboard(); }
+    const b = e.target.closest('button'); if (!b || S.onboarded) return;
+    if (b.dataset.nb) { const el = $('#' + b.dataset.nb); el._set(+el.value + +b.dataset.d); sfx('tap'); return; }
+    if (b.dataset.sex) { P0.sex = b.dataset.sex; sfx('tap'); onboard(); }
+    if (b.dataset.goal) { P0.goal = b.dataset.goal; sfx('tap'); onboard(); }
+    if (b.dataset.act) { P0.act = +b.dataset.act; sfx('tap'); onboard(); }
+    if (b.dataset.diet) { P0.diet = P0.diet.includes(b.dataset.diet) ? P0.diet.filter((x) => x !== b.dataset.diet) : [...P0.diet, b.dataset.diet]; sfx('tap'); onboard(); }
+    if (b.id === 'bk') { if (ob === last) obBuilt = false; ob--; onboard(); }
     if (b.id === 'nx') {
       if ($('#nm')) P0.name = $('#nm').value.trim().slice(0, 20);
       if ($('#lk')) P0.likes = $('#lk').value.trim();
-      sfx('tap');
-      if (ob < html.length - 1) { ob++; onboard(); return; }
-      P0.athlete = P0.act === 3 || P0.goal === 'sport';
-      S.profile = P0; S.onboarded = true; P0 = null; ob = 0; save(); rollover();
-      const T = targets();
-      const o = sheet(`<div class="reveal"><img src="img/party.webp" alt=""><h2 style="margin:6px 0">your daily amounts</h2>
-        <div class="grid2" style="text-align:left;font-weight:700;margin:10px 0">
-          <div>🍗 protein ${T.p} g</div><div>🍚 carbs ${T.c} g</div><div>🥑 fat ${T.f} g</div><div>⚡ ${minor() ? 'energy' : 'calories'} ${T.kcal}</div><div>💧 water ${T.water} cups</div><div>🥦 fruit & veg 5</div></div>
-        <p class="mute">${minor() ? 'growing bodies need enough food: no cutting, just good amounts' : 'from your age, height, weight and activity'}. exercise days go up to refuel</p>
-        <button class="btn gold" id="ok">start!</button></div>`, 'center');
-      confetti(60); sfx('level');
-      $('#ok', o).onclick = () => { o.close(); show('home'); };
-      show('home');
+      sfx('tap'); ob++; onboard();
     }
   };
 }
