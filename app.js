@@ -206,7 +206,7 @@ function show(t = tab) {
   v.scrollTop = 0;
 }
 const topBar = () => `<div class="top"><span class="pill">🔥 ${S.streak}</span><span class="pill coins"><img src="img/ic/coin.webp?v=ic3" alt="">${S.coins.toLocaleString()}</span>
-  <span class="pill">⭐ lv ${levelOf(S.xp)}</span><button class="gear" aria-label="settings" onclick="settings()">⚙️</button></div>`;
+  <span class="pill">⭐ lv ${levelOf(S.xp)}</span><button class="adm" onclick="admin()">admin</button><button class="gear" aria-label="settings" onclick="settings()">⚙️</button></div>`;
 function ring(fr, size, stroke, col, track = 'rgba(255,255,255,.25)') {
   const r = (size - stroke) / 2, C = 2 * Math.PI * r;
   return `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/>
@@ -715,6 +715,21 @@ function settings() {
   $('#t4', ov).onclick = () => { if (!confirmReset) { confirmReset = true; toast('tap reset again to delete everything'); return; } localStorage.removeItem(KEY); S = fresh(); ov.close(); show('home'); };
 }
 let confirmReset = false;
+
+// ── admin panel (2026-12-16): replay onboarding + test tools, for trying things out ──
+function admin() {
+  const ov = sheet(`<h2>🛠️ admin</h2>
+    <button class="btn go" id="a1">▶ replay onboarding</button><p class="mute" style="text-align:center;margin:6px 0 14px">see the setup again. your coins and meals stay</p>
+    <div class="grid2"><button class="btn small" id="a2">+2,000 coins</button><button class="btn small" id="a3">next day →</button>
+      <button class="btn small" id="a4">fill today</button><button class="btn small" id="a5">🔄 reload app</button></div>
+    <button class="btn" id="a6" style="margin-top:14px;color:#E5484D">reset everything</button>`);
+  $('#a1', ov).onclick = () => { ov.close(); S.onboarded = false; ob = 0; obBuilt = false; save(); show(); };
+  $('#a2', ov).onclick = () => { ov.close(); earn(2000, 'admin coins'); show(); };
+  $('#a3', ov).onclick = () => { S.offset++; save(); ov.close(); rollover(); show(); toast('it is now the next day'); };
+  $('#a4', ov).onclick = () => { ov.close(); settings(); $('#t3').click(); };
+  $('#a5', ov).onclick = () => { location.replace(location.pathname + '?r=' + Date.now()); };
+  $('#a6', ov).onclick = (e) => { if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'tap again to delete everything'; return; } localStorage.removeItem(KEY); S = fresh(); ov.close(); ob = 0; obBuilt = false; show('home'); };
+}
 
 // ── onboarding (2026-12-16, soft BitePal-style but short): Capi asks 6 quick things, builds your plan, you hold to start ──
 let ob = 0, P0 = null, obBuilt = false;
