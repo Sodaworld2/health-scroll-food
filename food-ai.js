@@ -33,5 +33,37 @@
     if (p[p.length - 1] > 0.5) return [];                                   // looks more like "not food"
     return names.map((name, i) => ({ name, sure: p[i], sim: sims[i] })).sort((a, b) => b.sure - a.sure).slice(0, 5);
   }
-  window.FoodAI = { load, read };
+  // ── capi's SMART EYES (2026-12-17): Florence-2, a small vision AI (~360 MB, downloaded once, then cached by the browser).
+  // It writes what's in the photo ("two hard boiled eggs and a pile of carrots"); FoodBrain.find() turns that into foods + amounts.
+  // Runs on the phone's graphics chip (WebGPU): ~2 s a photo. Without WebGPU it would take 30 s+, so it's only offered with it.
+  const FLO = 'onnx-community/Florence-2-base-ft', FLO_DT = { embed_tokens: 'fp16', vision_encoder: 'fp16', encoder_model: 'q4', decoder_model_merged: 'q4' };
+  let flo = null;
+  const smart = {
+    get can() { return !!navigator.gpu; },
+    get on() { return localStorage.getItem('hsf-smart-eyes') === '1'; },
+    load(onProgress) {
+      if (flo) return flo;
+      const got = {};
+      flo = (async () => {
+        if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) throw new Error('no WebGPU');
+        const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+        const progress_callback = (e) => { if (e.status === 'progress' && e.total) { got[e.file] = [e.loaded, e.total]; const v = Object.values(got);
+          onProgress?.(v.reduce((a, x) => a + x[0], 0) / 1e6, 357); } };
+        const [model, proc, tok] = await Promise.all([
+          T.Florence2ForConditionalGeneration.from_pretrained(FLO, { dtype: FLO_DT, device: 'webgpu', progress_callback }),
+          T.AutoProcessor.from_pretrained(FLO), T.AutoTokenizer.from_pretrained(FLO)]);
+        localStorage.setItem('hsf-smart-eyes', '1');
+        return { T, model, proc, tok };
+      })();
+      flo.catch(() => { flo = null; });
+      return flo;
+    },
+    async describe(canvas) {
+      const { T, model, proc, tok } = await smart.load();
+      const img = T.RawImage.fromCanvas(canvas), task = '<MORE_DETAILED_CAPTION>';
+      const ids = await model.generate({ ...(await proc(img, proc.construct_prompts(task))), max_new_tokens: 70 });
+      return proc.post_process_generation(tok.batch_decode(ids, { skip_special_tokens: false })[0], task, img.size)[task].trim();
+    },
+  };
+  window.FoodAI = { load, read, smart };
 })();

@@ -390,3 +390,15 @@ img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.
 .ob-deal { display: grid; place-items: center; text-align: center; background: var(--gold); border: 1.5px solid var(--ink); border-radius: 14px; font: 600 13px/1.15 Fredoka; color: #1C2024; transform: rotate(-4deg); }
 .ob-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
 .ob .f .mute { color: #E4EDD9; font-weight: 600; font-size: 13px; }
+/* capi's food brain (h7): what capi understood from your sentence */
+.heard { background: var(--soft); border: 1.5px solid var(--ink); border-radius: 16px; padding: 10px 12px; margin: 8px 0 2px; }
+.heard-t { font: 600 13px Fredoka; color: var(--mute); margin-bottom: 4px; }
+.hrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .hrow + .hrow { border-top: 1.5px dashed #d0d8c6; }
+.hrow .em { font-size: 24px; width: 30px; text-align: center; } .hrow .em img.emo { width: 30px; height: 30px; }
+.hrow > div { flex: 1; } .hrow b { display: block; font-weight: 700; } .hrow small { color: var(--mute); font-weight: 600; font-size: 12.5px; }
+.hrow .k { font: 600 17px Fredoka; } .hrow .k small { font-size: 11px; } .hrow.no b { color: var(--red); }
+.heard .btn { margin-top: 8px; width: 100%; }
+.eyes-on { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 8px 0 4px; background: #FFF4D2; border: 1.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; font: 600 15px Fredoka; color: var(--ink); box-shadow: 0 3px 0 var(--glow); }
+.eyes-on span { font-size: 26px; } .eyes-on span img.emo { width: 30px; height: 30px; } .eyes-on small { display: block; font: 600 12px Nunito, sans-serif; color: var(--mute); }
+.eyes-on:disabled { opacity: .8; }
+.said { font-size: 13px; color: var(--mute); font-style: italic; margin: 6px 2px; } .said small { font-style: normal; font-weight: 700; }

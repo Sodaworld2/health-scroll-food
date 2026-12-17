@@ -3,7 +3,7 @@
 'use strict';
 
 // ── auto-update (2026-12-16): if a newer version is online, reload once to get it (no more stuck old copies) ──
-const BUILD = 'h6';
+const BUILD = 'h8';
 fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((v) => {
   v = v.trim(); const q = new URLSearchParams(location.search);
   if (v && v !== BUILD && q.get('v') !== v) { q.set('v', v); location.replace(location.pathname + '?' + q); }
@@ -304,13 +304,14 @@ function addFood(pre) {
   const h = now().getHours();
   let slot = h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h >= 17 && h < 22 ? 'dinner' : 'snack';
   const picked = pre ? [...pre] : [];
-  let photo = null, cat = null, seen = false;
+  let photo = null, cat = null, seen = false, heard = [], brainHits = [];
   const favs = Object.entries(S.favs).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n]) => FOODS.find((f) => f.name === n)).filter(Boolean);
   const ov = sheet(`<h2>what did you eat?</h2>
     <label class="snap" for="cam"><span>📸</span><div>snap your meal<small>capi reads what's on your plate + double coins</small></div></label>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <div id="pv"></div>
-    <input id="q" placeholder="or type it: banana, pasta, egg…" autocomplete="off">
+    <input id="q" placeholder="or type it: 2 eggs, toast and a glass of milk" autocomplete="off" enterkeyhint="done">
+    <div id="brain"></div>
     <div class="row cats">${[['fruit', '🍎'], ['veg', '🥦'], ['meal', '🍝'], ['protein', '🍗'], ['snack', '🍫'], ['drink', '🥤'], ['fav', '⭐']].map(([c, e]) => `<button class="chip catb" data-c="${c}">${e} ${c === 'fav' ? 'my favs' : c}</button>`).join('')}</div>
     <div class="results" id="res" style="margin:10px 0"></div>
     <div class="card" style="margin-bottom:10px"><h3>🍽️ your plate</h3><div id="plate"></div><div class="mute" id="pm"></div></div>
@@ -319,9 +320,24 @@ function addFood(pre) {
   const q = $('#q', ov), res = $('#res', ov);
   const sum = () => picked.reduce((a, f) => { for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'sug', 'salt', 'fv']) a[k] += f[k]; return a; }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0, sug: 0, salt: 0, fv: 0 });
   const draw = () => {
-    $('#plate', ov).innerHTML = picked.length ? picked.map((f, i) => `<button class="chip" data-rm="${i}">${f.em} ${f.name} <span class="x">✕</span></button>`).join('') : '<p class="empty" style="padding:4px">tap foods to add them</p>';
+    $('#plate', ov).innerHTML = picked.length ? picked.map((f, i) => `<button class="chip" data-rm="${i}">${f.em} ${esc(f.name)}${f.grams ? ` <span class="x">${esc(f.serving.split(' · ')[0])}</span>` : ''} <span class="x">✕</span></button>`).join('') : '<p class="empty" style="padding:4px">tap foods to add them</p>';
     const s = sum(); $('#pm', ov).textContent = picked.length ? `${r0(s.kcal)} kcal · protein ${r1(s.p)} g · carbs ${r0(s.c)} g · fat ${r0(s.f)} g` : '';
     const term = q.value.trim().toLowerCase();
+    // capi's food brain: the whole sentence, with amounts ("2 eggs and toast")
+    const B = window.FoodBrain, bx = $('#brain', ov);
+    heard = B?.ready && term ? B.parse(term) : [];
+    const okH = heard.filter((h) => !h.unknown);
+    bx.innerHTML = heard.length ? `<div class="heard"><div class="heard-t">capi understood</div>${heard.map((h) => h.unknown
+      ? `<div class="hrow no"><span class="em">❓</span><div><b>${esc(h.text)}</b><small>not in capi's food list. try another word</small></div></div>`
+      : `<div class="hrow"><span class="em">${h.item.em}</span><div><b>${esc(h.item.name)}</b><small>${esc(h.amount)} · ${h.grams} g</small></div><span class="k">${h.item.kcal}<small> kcal</small></span></div>`).join('')}
+      ${okH.length ? `<button class="btn go small" data-heard="1">add ${okH.length > 1 ? `these ${okH.length}` : 'it'} to my plate</button>` : ''}</div>` : '';
+    if (B?.ready && term && !cat) {
+      const last = heard[heard.length - 1], st = last && !last.unknown ? last.item.name : last?.text;
+      const found = B.search(st || term, 10);
+      brainHits = found;
+      res.innerHTML = found.map((f, i) => `<button class="chip" data-bh="${i}">${f.em} ${esc(f.name)} <span class="x">${esc(f.amount)}</span></button>`).join('') || `<p class="mute">no "${esc(term)}" yet. try a similar food</p>`;
+      return;
+    }
     const list = cat === 'fav' ? (favs.length ? favs : FOODS.slice(0, 8)) : FOODS.filter((f) => (cat ? f.cat === cat || (cat === 'snack' && f.cat === 'dairy') : true) && (!term || f.name.includes(term)));
     res.innerHTML = (cat || term ? list : seen ? [] : FOODS.filter((f) => ['banana', 'apple', 'egg', 'toast', 'sandwich', 'rice', 'chicken breast', 'salad', 'pasta', 'greek yoghurt'].includes(f.name))).slice(0, 18)
       .map((f) => `<button class="chip" data-add="${esc(f.name)}">${f.em} ${f.name} <span class="x">${f.serving}</span></button>`).join('') || (term ? `<p class="mute">no "${esc(term)}" in the list yet. try a similar food</p>` : '');
@@ -330,15 +346,24 @@ function addFood(pre) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add) { picked.push(FOODS.find((f) => f.name === b.dataset.add)); sfx('tap'); draw(); }
     if (b.dataset.rm) { picked.splice(+b.dataset.rm, 1); draw(); }
+    if (b.dataset.heard) { addHeard(); }
+    if (b.dataset.bh) { picked.push(brainHits[+b.dataset.bh].item); sfx('tap'); draw(); }
     if (b.dataset.c) { cat = cat === b.dataset.c ? null : b.dataset.c; $$('.catb', ov).forEach((x) => x.classList.toggle('on', x.dataset.c === cat)); draw(); }
     if (b.dataset.w) { addCup(1, b); toast('+1 cup of water 💧'); }
     if (b.dataset.s) { slot = b.dataset.s; $$('[data-s]', ov).forEach((x) => x.classList.toggle('on', x === b)); }
   });
+  const addHeard = () => {
+    const ok = heard.filter((h) => !h.unknown); if (!ok.length) return;
+    picked.push(...ok.map((h) => h.item)); q.value = ''; sfx('good'); draw();
+    toast(`added ${ok.length} food${ok.length > 1 ? 's' : ''} 🍽️`);
+  };
   q.oninput = draw;
+  q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addHeard(); } };
+  window.FoodBrain?.load().then(() => { if (q.value.trim()) draw(); }).catch(() => {});
   $('#cam', ov).onchange = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const img = new Image(); img.onload = async () => {
-      const big = document.createElement('canvas'), bs = 448 / Math.max(img.width, img.height); big.width = img.width * bs; big.height = img.height * bs;
+      const big = document.createElement('canvas'), bs = 768 / Math.max(img.width, img.height); big.width = img.width * bs; big.height = img.height * bs;
       big.getContext('2d').drawImage(img, 0, 0, big.width, big.height);
       const cv = document.createElement('canvas'), sc = 320 / Math.max(img.width, img.height); cv.width = img.width * sc; cv.height = img.height * sc;
       cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); photo = cv.toDataURL('image/jpeg', .72);
@@ -357,13 +382,41 @@ function addFood(pre) {
       pv.insertAdjacentHTML('beforeend', `<p class="mute" style="margin:6px 0 4px">not right? tap ✕ on the plate, or add: ${alts.map((f) => `<button class="chip" data-add="${esc(f.name)}">${FOODS.find((x) => x.name === f.name)?.em || ''} ${esc(f.name)}</button>`).join('')}</p>`);
       seen = true; sfx('good'); draw();
       $('#plate', ov).closest('.card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      smartLook(big, top.map((f) => FOODS.find((x) => x.name === f.name)));
     }; img.src = URL.createObjectURL(file);
   };
+  // capi's smart eyes: a closer look that names every food and how much (see food-ai.js)
+  async function smartLook(big, quick) {
+    const S2 = window.FoodAI?.smart, pv = $('#pv', ov); if (!S2?.can || !pv) return;
+    if (!S2.on) {
+      pv.insertAdjacentHTML('beforeend', `<button class="eyes-on" id="eyeson"><span>👀</span><div>turn on capi's smart eyes<small>sees every food on your plate and how much. downloads once (about 360 MB, use wifi)</small></div></button>`);
+      $('#eyeson', ov).onclick = async (e) => {
+        const b = e.currentTarget; b.disabled = true; b.querySelector('small').textContent = 'downloading… 0 MB';
+        try { await S2.load((mb, all) => { b.querySelector('small').textContent = `downloading… ${Math.round(mb)} of about ${all} MB`; }); b.remove(); smartLook(big, quick); }
+        catch (er) { b.querySelector('small').textContent = "couldn't turn on smart eyes on this phone. the normal reader still works"; }
+      };
+      return;
+    }
+    const tag = pv.querySelector('.scan-tag'), sc0 = pv.querySelector('.scan');
+    sc0?.classList.remove('done'); if (tag) tag.textContent = 'capi is looking closer…';
+    try {
+      await window.FoodBrain.load();
+      const said = await S2.describe(big), got = window.FoodBrain.find(said);
+      sc0?.classList.add('done');
+      if (!got.length) { if (tag) tag.innerHTML = `capi sees: <b>${esc(said.split('.').slice(0, 2).join('.'))}</b>`; return; }
+      for (const q0 of quick) { const k = picked.indexOf(q0); if (k >= 0) picked.splice(k, 1); }   // the quick guess makes way
+      picked.push(...got.map((g) => g.item));
+      if (tag) tag.innerHTML = `capi sees: <b>${got.map((g) => esc(g.item.name)).join(' + ')}</b>`;
+      pv.querySelector('.said')?.remove();
+      pv.insertAdjacentHTML('beforeend', `<p class="said">"${esc(said)}"<br><small>wrong amount? type it above, e.g. "3 eggs"</small></p>`);
+      sfx('good'); draw();
+    } catch (er) { sc0?.classList.add('done'); if (tag) tag.textContent = 'capi could not look closer this time'; }
+  }
   window.FoodAI?.load().catch(() => {});                                  // start fetching the reader while you pick
   $('#logit', ov).onclick = () => {
     if (!picked.length) return toast('add at least one food 🍽️');
     const d = day(), T = targets(), before = totals(d), s = sum();
-    const meal = { slot, items: picked.map((f) => ({ name: f.name, em: f.em, cat: f.cat, fv: f.fv, kcal: f.kcal })), ...s, photo, pic: picked.find((f) => f.pic)?.pic || null, at: Date.now(), planned: pre ? pre.planned : false };
+    const meal = { slot, items: picked.map((f) => ({ name: f.name, em: f.em, cat: f.cat, fv: f.fv, kcal: f.kcal, ...(f.grams ? { grams: f.grams, serving: f.serving, p: f.p, c: f.c, f: f.f } : {}) })), ...s, photo, pic: picked.find((f) => f.pic)?.pic || null, at: Date.now(), planned: pre ? pre.planned : false };
     meal.score = scoreMeal(meal, before, T);
     d.meals.push(meal);
     for (const f of picked) S.favs[f.name] = (S.favs[f.name] || 0) + 1;
@@ -393,7 +446,7 @@ function reveal(meal, pts, capped, idx) {
   const mac = [['protein', 'p', '#E86A5C'], ['carbs', 'c', '#F5C443'], ['fat', 'f', '#7AA6E8']].map(([n, k, c]) => {
     const pc = Math.min(100, r0(meal[k] / T[k] * 100));
     return `<div class="mac"><div class="ring2" style="--p:${pc};--c:${c}"><b>${r0(meal[k])}<small>g</small></b></div><span>${n}</span><small>${pc}% of day</small></div>`; }).join('');
-  const items = meal.items.map((i) => { const F = FOODS.find((x) => x.name === i.name) || i;
+  const items = meal.items.map((i) => { const F = i.grams ? i : FOODS.find((x) => x.name === i.name) || i;
     return `<div class="inside"><span class="em">${i.em}</span><div><b>${esc(i.name)}</b><small>${F.serving || ''}${F.p != null ? ` · P ${r0(F.p)} · C ${r0(F.c)} · F ${r0(F.f)}` : ''}</small></div><span class="k">${r0(i.kcal)}<small> kcal</small></span></div>`; }).join('');
   const tr = [['🔥', 'calories', `${r0(meal.kcal)}`, 'kcal', meal.kcal <= T.kcal * .45], ['🌾', 'fibre', r1(meal.fib), 'g', meal.fib >= 3], ['🍬', 'sugar', r1(meal.sug), 'g', meal.sug <= 15],
     ['🧂', 'salt', r1(meal.salt), 'g', meal.salt <= 1.2], ['🥦', 'fruit & veg', r1(meal.fv), '', meal.fv >= 1], ['🍗', 'protein', r0(meal.p), 'g', meal.p >= 12]]
